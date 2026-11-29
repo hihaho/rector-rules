@@ -92,12 +92,23 @@ final class SuffixRenameMap implements ResettableInterface
 
     private readonly PendingFileRenames $pendingFileRenames;
 
+    private readonly ProjectPath $projectPath;
+
+    /**
+     * `DeclarationIndex::declarationsDigestOf()` per resolved path set and destination
+     * suffixes: every registering rule keys its decisions on the same one.
+     *
+     * @var array<string, string>
+     */
+    private array $declarationsDigests = [];
+
     public function __construct(
         private readonly RenamedClassesDataCollector $renamedClassesDataCollector,
         private readonly Skipper $skipper,
     ) {
         $this->corpusFiles = new CorpusFiles();
-        $this->scanCacheKeys = new ScanCacheKeys($this->corpusFiles, (new PackageFingerprint())->resolve());
+        $this->projectPath = new ProjectPath();
+        $this->scanCacheKeys = new ScanCacheKeys($this->corpusFiles, (new PackageFingerprint())->resolve(), $this->projectPath);
         $this->pendingFileRenames = new PendingFileRenames($this->declaresShortName(...));
     }
 
@@ -108,6 +119,7 @@ final class SuffixRenameMap implements ResettableInterface
         $this->renames = [];
         $this->declined = [];
         $this->scanByFile = [];
+        $this->declarationsDigests = [];
         $this->declarationIndex()->reset();
         $this->corpusFiles->reset();
     }
@@ -218,7 +230,7 @@ final class SuffixRenameMap implements ResettableInterface
 
         $this->scanned[$scanKey] = true;
 
-        $cacheKey = $this->scanCacheKeys->cacheKeyFor($key, $paths);
+        $cacheKey = $this->scanCacheKeys->cacheKeyFor($key, $paths, $this->declarationsDigestFor($paths));
 
         $decisions = $cacheKey === null || $this->scanCacheKeys->cacheWasCleared()
             ? null
@@ -227,14 +239,45 @@ final class SuffixRenameMap implements ResettableInterface
         if ($decisions === null) {
             $decisions = $this->decide($key, $resolveNewShortName, $paths, $destinationSuffixes);
 
-            // Storing a digest of a corpus that is still being written would let a later
-            // same-second, same-length edit hide behind it.
-            if ($cacheKey !== null && $this->corpusFiles->isSettled($paths)) {
+            if ($cacheKey !== null) {
                 $this->scanCache()->store($cacheKey, $decisions);
             }
         }
 
         $this->apply($decisions);
+    }
+
+    /**
+     * Reads what every corpus file declares, through the per-file index, and digests it for
+     * the decisions key. A file the consumer skipped is never read, as in `decide()`.
+     *
+     * @param  list<string>  $paths
+     */
+    private function declarationsDigestFor(array $paths): string
+    {
+        $digestKey = implode('|', $paths) . '#' . implode('|', $this->corpusFiles->destinationSuffixes());
+
+        if (isset($this->declarationsDigests[$digestKey])) {
+            return $this->declarationsDigests[$digestKey];
+        }
+
+        $this->declarationIndex()->load($this->scanCacheKeys->declarationCacheKeyFor($paths));
+
+        $filePaths = [];
+
+        foreach ($this->corpusFiles->in($paths) as $filePath) {
+            if ($this->skipper->shouldSkipFilePath($filePath)) {
+                continue;
+            }
+
+            $this->declarationIndex()->forFile($filePath, $this->parseDeclarations(...));
+
+            $filePaths[] = $filePath;
+        }
+
+        $this->declarationIndex()->store($this->corpusFiles->in($paths));
+
+        return $this->declarationsDigests[$digestKey] = $this->declarationIndex()->declarationsDigestOf($filePaths);
     }
 
     /**
@@ -249,8 +292,6 @@ final class SuffixRenameMap implements ResettableInterface
     {
         $candidates = [];
         $declaredFqcns = [];
-
-        $this->declarationIndex()->load($this->scanCacheKeys->declarationCacheKeyFor($paths));
 
         foreach ($this->corpusFiles->in($paths) as $filePath) {
             // A file the consumer skipped is never processed, so its declaration would
@@ -306,8 +347,6 @@ final class SuffixRenameMap implements ResettableInterface
             }
         }
 
-        $this->declarationIndex()->store($this->corpusFiles->in($paths));
-
         return $this->decideCandidates($candidates, $declaredFqcns);
     }
 
@@ -338,6 +377,7 @@ final class SuffixRenameMap implements ResettableInterface
         return $this->declarationIndex ??= new DeclarationIndex(
             new DeclarationCache($this->jsonFileStore()),
             $this->corpusFiles,
+            $this->projectPath,
         );
     }
 
@@ -467,7 +507,7 @@ final class SuffixRenameMap implements ResettableInterface
 
     private function scanCache(): ScanCache
     {
-        return $this->scanCache ??= new ScanCache($this->jsonFileStore());
+        return $this->scanCache ??= new ScanCache($this->jsonFileStore(), $this->projectPath);
     }
 
     private function jsonFileStore(): JsonFileStore
@@ -477,11 +517,7 @@ final class SuffixRenameMap implements ResettableInterface
             sys_get_temp_dir() . '/rector_cached_files',
         );
 
-        // Per-user directory: the default cache root is a shared, predictable path in the
-        // system temp dir, and entries are trusted enough to drive renames.
-        $userSuffix = function_exists('posix_geteuid') ? '-' . posix_geteuid() : '';
-
-        return $this->jsonFileStore ??= new JsonFileStore($cacheDirectory . '/hihaho-suffix-scan' . $userSuffix);
+        return $this->jsonFileStore ??= JsonFileStore::inCacheDirectory($cacheDirectory);
     }
 
     /**

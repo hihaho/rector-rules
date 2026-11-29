@@ -24,6 +24,24 @@ final readonly class JsonFileStore
     public function __construct(private string $directory) {}
 
     /**
+     * The store the suffix scan keeps under Rector's cache directory.
+     *
+     * Its directory is per user when Rector's cache directory is in the system temp dir, the
+     * default: that path is shared and predictable, and entries are trusted enough to drive
+     * renames, so another user on the host must not be able to plant one. A cache directory
+     * inside the project needs no such suffix, and leaving it out keeps the entries valid for
+     * whichever user restores the directory on another machine, such as a CI runner.
+     */
+    public static function inCacheDirectory(string $cacheDirectory, ?string $userSuffix = null): self
+    {
+        $userSuffix ??= function_exists('posix_geteuid') ? '-' . posix_geteuid() : '';
+
+        $suffix = self::isWithinTemporaryDirectory($cacheDirectory) ? $userSuffix : '';
+
+        return new self($cacheDirectory . '/hihaho-suffix-scan' . $suffix);
+    }
+
+    /**
      * @return array<mixed>|null
      */
     public function read(string $cacheKey): ?array
@@ -81,6 +99,34 @@ final readonly class JsonFileStore
         } catch (Throwable) {
             @unlink($temporaryPath);
         }
+    }
+
+    /**
+     * Compared as written and resolved: on macOS the temp dir is reached through a symlink,
+     * and the cache directory may not exist yet.
+     */
+    private static function isWithinTemporaryDirectory(string $cacheDirectory): bool
+    {
+        foreach (self::spellingsOf($cacheDirectory) as $path) {
+            foreach (self::spellingsOf(sys_get_temp_dir()) as $temporaryDirectory) {
+                if ($path === $temporaryDirectory || str_starts_with($path, $temporaryDirectory . DIRECTORY_SEPARATOR) || str_starts_with($path, $temporaryDirectory . '/')) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function spellingsOf(string $path): array
+    {
+        $resolved = realpath($path);
+        $path = rtrim($path, '/\\');
+
+        return $resolved === false || $resolved === $path ? [$path] : [$path, $resolved];
     }
 
     private function pathFor(string $cacheKey): string

@@ -11,10 +11,14 @@ use Throwable;
 /**
  * What the suffix scan's caches are keyed on.
  *
- * Two keys, deliberately different. The decisions key includes a digest of the whole
- * corpus, because a decision depends on every file. The declarations key does not — a
- * file's syntax depends only on that file, and keying it per corpus state is exactly what
- * made an edit re-read everything.
+ * Two keys, deliberately different. The decisions key includes a digest of what the whole
+ * corpus declares, because a decision depends on every file's declarations, and on nothing
+ * else in them. The declarations key does not — a file's syntax depends only on that file,
+ * and keying it per corpus state is exactly what made an edit re-read everything.
+ *
+ * Neither key holds anything a particular checkout has and another does not: paths are
+ * relative to the project root, and nothing depends on when a file was written, so a cache
+ * restored on another machine still matches.
  *
  * Both carry what changes the answer without touching a corpus file: the installed
  * packages (the candidate test reflects over a parent class) and this package's own rule
@@ -33,12 +37,14 @@ final readonly class ScanCacheKeys
     public function __construct(
         private CorpusFiles $corpusFiles,
         private ?string $packageFingerprint,
+        private ProjectPath $projectPath = new ProjectPath(),
     ) {}
 
     /**
      * @param  list<string>  $paths
+     * @param  string  $declarationsDigest  `DeclarationIndex::declarationsDigestOf()` for the corpus
      */
-    public function cacheKeyFor(string $key, array $paths): ?string
+    public function cacheKeyFor(string $key, array $paths, string $declarationsDigest): ?string
     {
         if ($this->packageFingerprint === null) {
             return null;
@@ -48,10 +54,10 @@ final readonly class ScanCacheKeys
             return json_encode([
                 'package' => $this->packageFingerprint,
                 'rule' => $key,
-                'paths' => $paths,
-                'skip' => SimpleParameterProvider::provideArrayParameter(Option::SKIP),
+                'paths' => $this->projectPath->relativeIn($paths),
+                'skip' => $this->projectPath->relativeIn(SimpleParameterProvider::provideArrayParameter(Option::SKIP)),
                 'suffixes' => $this->corpusFiles->destinationSuffixes(),
-                'corpus' => $this->corpusFiles->fingerprintOf($paths),
+                'declarations' => $declarationsDigest,
             ], JSON_THROW_ON_ERROR);
         } catch (Throwable) {
             return null;
@@ -70,8 +76,8 @@ final readonly class ScanCacheKeys
         try {
             return json_encode([
                 'package' => $this->packageFingerprint,
-                'paths' => $paths,
-                'skip' => SimpleParameterProvider::provideArrayParameter(Option::SKIP),
+                'paths' => $this->projectPath->relativeIn($paths),
+                'skip' => $this->projectPath->relativeIn(SimpleParameterProvider::provideArrayParameter(Option::SKIP)),
                 'suffixes' => $this->corpusFiles->destinationSuffixes(),
             ], JSON_THROW_ON_ERROR);
         } catch (Throwable) {

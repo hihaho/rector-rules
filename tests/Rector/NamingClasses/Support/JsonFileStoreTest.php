@@ -140,4 +140,45 @@ final class JsonFileStoreTest extends AbstractLazyTestCase
         chmod($this->directory, 0o777);
         clearstatcache(true, $this->directory);
     }
+
+    public function test_a_cache_directory_in_the_system_temp_dir_gets_a_store_per_user(): void
+    {
+        // The default cache directory is a shared, predictable path.
+        $store = JsonFileStore::inCacheDirectory($this->directory, '-501');
+        $store->write('a-key', ['value' => 1]);
+
+        try {
+            $this->assertDirectoryExists($this->directory . '/hihaho-suffix-scan-501');
+        } finally {
+            $this->removeStore($this->directory . '/hihaho-suffix-scan-501');
+        }
+    }
+
+    public function test_a_cache_directory_inside_the_project_is_shared_by_every_user(): void
+    {
+        // A CI runner may restore it as another user than the one that wrote it.
+        $projectCacheDirectory = dirname(__DIR__, 4) . '/.cache/hihaho-json-store-' . bin2hex(random_bytes(6));
+
+        $store = JsonFileStore::inCacheDirectory($projectCacheDirectory, '-501');
+        $store->write('a-key', ['value' => 1]);
+
+        try {
+            $this->assertDirectoryExists($projectCacheDirectory . '/hihaho-suffix-scan');
+            $this->assertDirectoryDoesNotExist($projectCacheDirectory . '/hihaho-suffix-scan-501');
+        } finally {
+            $this->removeStore($projectCacheDirectory . '/hihaho-suffix-scan');
+            rmdir($projectCacheDirectory);
+        }
+    }
+
+    private function removeStore(string $storeDirectory): void
+    {
+        $filePaths = glob($storeDirectory . '/*');
+
+        foreach ($filePaths === false ? [] : $filePaths as $filePath) {
+            unlink($filePath);
+        }
+
+        rmdir($storeDirectory);
+    }
 }

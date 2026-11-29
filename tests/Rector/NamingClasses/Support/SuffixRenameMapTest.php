@@ -435,6 +435,65 @@ final class SuffixRenameMapTest extends AbstractLazyTestCase
         );
     }
 
+    public function test_a_cache_restored_into_another_checkout_is_replayed_there(): void
+    {
+        // A CI runner restores the cache directory another runner wrote: the same project at
+        // another path, every file written anew by the checkout.
+        $this->writeSettledClass('OrderShipped.php', 'OrderShipped');
+
+        $copy = $this->directory . '-copy';
+        $originalWorkingDirectory = (string) getcwd();
+        $resolver = static fn (ClassDeclaration $declaration): string => 'OrderShippedNotification';
+
+        try {
+            chdir($this->directory);
+            SimpleParameterProvider::setParameter(Option::PATHS, [$this->directory]);
+
+            $this->makeMap()->register('restore-test', $resolver, ['Notification']);
+
+            // Rewriting the stored decision is what tells a replay apart from a second walk.
+            $decisionsPath = $this->decisionsEntryPath();
+            $stored = (string) file_get_contents($decisionsPath);
+            file_put_contents($decisionsPath, str_replace('OrderShippedNotification', 'TamperedNotification', $stored));
+
+            mkdir($copy);
+            copy($this->directory . '/OrderShipped.php', $copy . '/OrderShipped.php');
+            touch($copy . '/OrderShipped.php', time() - 2);
+            clearstatcache();
+
+            chdir($copy);
+            SimpleParameterProvider::setParameter(Option::PATHS, [$copy]);
+
+            $collector = new RenamedClassesDataCollector();
+            $map = $this->makeMapWith($collector);
+            $map->register('restore-test', $resolver, ['Notification']);
+
+            $this->assertSame(
+                ['App\\Notifications\\OrderShipped' => 'App\\Notifications\\TamperedNotification'],
+                $collector->getOldToNewClasses(),
+            );
+
+            // The replayed rename moves the file in this checkout, not the one it was decided in.
+            file_put_contents($copy . '/OrderShipped.php', str_replace('class OrderShipped', 'class TamperedNotification', (string) file_get_contents($copy . '/OrderShipped.php')));
+            $map->flushFileRenames();
+
+            $this->assertFileExists($copy . '/TamperedNotification.php');
+            $this->assertFileExists($this->directory . '/OrderShipped.php');
+        } finally {
+            chdir($originalWorkingDirectory);
+
+            $copiedFiles = glob($copy . '/*');
+
+            foreach ($copiedFiles === false ? [] : $copiedFiles as $copiedFile) {
+                unlink($copiedFile);
+            }
+
+            if (is_dir($copy)) {
+                rmdir($copy);
+            }
+        }
+    }
+
     public function test_a_replayed_decision_still_refuses_a_file_it_cannot_move(): void
     {
         // The guard lives on the replay path as well as the fresh one. `chmod` moves ctime,
@@ -581,7 +640,7 @@ final class SuffixRenameMapTest extends AbstractLazyTestCase
 
         $entry = $stored[$this->storedKeyFor($stored, 'OrderShipped.php')] ?? null;
         $this->assertIsArray($entry);
-        $this->assertSame(['digest', 'names', 'classes'], array_keys($entry));
+        $this->assertSame(['digest', 'contentHash', 'names', 'classes'], array_keys($entry));
         $this->assertIsArray($entry['classes']);
 
         foreach ($entry['classes'] as $class) {
@@ -639,6 +698,21 @@ final class SuffixRenameMapTest extends AbstractLazyTestCase
         }
 
         self::fail(sprintf('%s is not in the stored index', $fileName));
+    }
+
+    private function decisionsEntryPath(): string
+    {
+        $entries = glob($this->cacheDirectory . '/hihaho-suffix-scan*/*.json');
+
+        $this->assertNotFalse($entries);
+
+        foreach ($entries as $entry) {
+            if (str_contains((string) file_get_contents($entry), '"accepted"')) {
+                return $entry;
+            }
+        }
+
+        self::fail('no decisions entry was written');
     }
 
     /**

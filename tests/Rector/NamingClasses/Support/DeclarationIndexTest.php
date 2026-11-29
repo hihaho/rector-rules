@@ -9,6 +9,7 @@ use Hihaho\RectorRules\Rector\NamingClasses\Support\CorpusFiles;
 use Hihaho\RectorRules\Rector\NamingClasses\Support\DeclarationCache;
 use Hihaho\RectorRules\Rector\NamingClasses\Support\DeclarationIndex;
 use Hihaho\RectorRules\Rector\NamingClasses\Support\JsonFileStore;
+use Hihaho\RectorRules\Rector\NamingClasses\Support\ProjectPath;
 use Rector\Testing\PHPUnit\AbstractLazyTestCase;
 
 /**
@@ -33,7 +34,7 @@ final class DeclarationIndexTest extends AbstractLazyTestCase
 
     protected function tearDown(): void
     {
-        foreach ([$this->directory, $this->cacheDirectory] as $directory) {
+        foreach ([$this->directory, $this->directory . '-copy', $this->cacheDirectory] as $directory) {
             $filePaths = glob($directory . '/*');
 
             foreach ($filePaths === false ? [] : $filePaths as $filePath) {
@@ -271,6 +272,148 @@ final class DeclarationIndexTest extends AbstractLazyTestCase
         $entry = $laterIndex->forFile($path, static fn (string $filePath): ?array => null);
 
         $this->assertSame(['App\\Alpha'], $entry['names']);
+    }
+
+    public function test_a_fresh_checkout_of_the_same_bytes_is_not_re_parsed(): void
+    {
+        // A checkout writes every file anew, so no stat digest matches; the bytes do.
+        $path = $this->writeSettledFile('Alpha.php');
+
+        $first = new CorpusFiles();
+        $index = $this->makeIndex($first);
+        $index->load('a-key');
+        $index->forFile($this->corpusPath($first, 'Alpha.php'), static fn (string $filePath): array => [
+            'names' => ['App\Alpha'],
+            'classes' => [],
+        ]);
+        $index->store([$this->corpusPath($first, 'Alpha.php')]);
+
+        touch($path, time() - 2);
+        clearstatcache();
+
+        $second = new CorpusFiles();
+        $laterIndex = $this->makeIndex($second);
+        $laterIndex->load('a-key');
+
+        $parses = 0;
+        $entry = $laterIndex->forFile($this->corpusPath($second, 'Alpha.php'), function (string $filePath) use (&$parses): array {
+            ++$parses;
+
+            return ['names' => [], 'classes' => []];
+        });
+
+        $this->assertSame(0, $parses);
+        $this->assertSame(['App\Alpha'], $entry['names']);
+    }
+
+    public function test_an_entry_stored_in_one_checkout_answers_in_another(): void
+    {
+        $this->writeSettledFile('Alpha.php');
+
+        $here = new CorpusFiles();
+        $index = new DeclarationIndex($this->makeCache(), $here, new ProjectPath($this->directory));
+        $index->load('a-key');
+        $index->forFile($this->corpusPath($here, 'Alpha.php'), static fn (string $filePath): array => [
+            'names' => ['App\Alpha'],
+            'classes' => [],
+        ]);
+        $index->store([$this->corpusPath($here, 'Alpha.php')]);
+
+        $this->assertSame(['Alpha.php'], array_keys($this->makeCache()->load('a-key')));
+
+        $copy = $this->directory . '-copy';
+        mkdir($copy);
+        copy($this->directory . '/Alpha.php', $copy . '/Alpha.php');
+        touch($copy . '/Alpha.php', time() - 2);
+        clearstatcache();
+
+        $there = new CorpusFiles();
+        $copyIndex = new DeclarationIndex($this->makeCache(), $there, new ProjectPath($copy));
+        $copyIndex->load('a-key');
+
+        $parses = 0;
+        $entry = $copyIndex->forFile($this->pathIn($there, $copy, 'Alpha.php'), function (string $filePath) use (&$parses): array {
+            ++$parses;
+
+            return ['names' => [], 'classes' => []];
+        });
+
+        $this->assertSame(0, $parses);
+        $this->assertSame(['App\Alpha'], $entry['names']);
+    }
+
+    public function test_the_declarations_digest_ignores_an_edit_that_declares_nothing_new(): void
+    {
+        $path = $this->writeSettledFile('Alpha.php');
+
+        $before = $this->declarationsDigest(new ProjectPath($this->directory));
+
+        file_put_contents($path, "<?php\n\nnamespace App;\n\nclass Alpha\n{\n    public function body(): int\n    {\n        return 1;\n    }\n}\n");
+        touch($path, time() - 2);
+        clearstatcache();
+
+        $this->assertSame($before, $this->declarationsDigest(new ProjectPath($this->directory)));
+    }
+
+    public function test_the_declarations_digest_moves_with_a_declaration(): void
+    {
+        $this->writeSettledFile('Alpha.php');
+
+        $before = $this->declarationsDigest(new ProjectPath($this->directory));
+
+        $this->writeSettledFile('Beta.php');
+
+        $this->assertNotSame($before, $this->declarationsDigest(new ProjectPath($this->directory)));
+    }
+
+    public function test_the_declarations_digest_is_the_same_in_another_checkout(): void
+    {
+        $this->writeSettledFile('Alpha.php');
+
+        $copy = $this->directory . '-copy';
+        mkdir($copy);
+        copy($this->directory . '/Alpha.php', $copy . '/Alpha.php');
+        clearstatcache();
+
+        $this->assertSame(
+            $this->declarationsDigest(new ProjectPath($this->directory)),
+            $this->declarationsDigest(new ProjectPath($copy), $copy),
+        );
+    }
+
+    /**
+     * What `SuffixRenameMap` digests for its decisions key, with a parse that reads the real
+     * declarations back from the file, so an edit is visible to it.
+     */
+    private function declarationsDigest(ProjectPath $projectPath, ?string $directory = null): string
+    {
+        $directory ??= $this->directory;
+        $corpusFiles = new CorpusFiles();
+        $index = new DeclarationIndex($this->makeCache(), $corpusFiles, $projectPath);
+        $filePaths = $corpusFiles->in([$directory]);
+
+        foreach ($filePaths as $filePath) {
+            $index->forFile($filePath, static function (string $filePath): array {
+                preg_match_all('/^class (\w+)/m', (string) file_get_contents($filePath), $matches);
+
+                $names = array_map(static fn (string $name): string => 'App\\' . $name, $matches[1]);
+
+                return ['names' => $names, 'classes' => []];
+            });
+        }
+
+        return $index->declarationsDigestOf($filePaths);
+    }
+
+    private function pathIn(CorpusFiles $corpusFiles, string $directory, string $fileName): string
+    {
+        foreach ($corpusFiles->in([$directory]) as $filePath) {
+            if (basename($filePath) === $fileName) {
+                return $filePath;
+            }
+        }
+
+        self::fail(sprintf('%s is not in %s', $fileName, $directory));
     }
 
     private function makeIndex(CorpusFiles $corpusFiles): DeclarationIndex

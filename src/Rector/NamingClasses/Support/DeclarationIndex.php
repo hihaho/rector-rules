@@ -7,18 +7,23 @@ namespace Hihaho\RectorRules\Rector\NamingClasses\Support;
 /**
  * This run's view of what every corpus file declares, backed by the per-file cache.
  *
- * A file is parsed only when its stat digest has moved since the entry was written, so an
- * edit costs one re-parse and leaves the rest of the corpus as a `stat`.
+ * A file whose stat digest still matches its entry is answered without being opened, so an
+ * edit costs one re-parse and leaves the rest of the corpus as a `stat`. A file whose stat
+ * digest moved but whose bytes did not, the whole corpus after a fresh checkout on a CI
+ * runner, costs a read and a hash instead of a parse.
+ *
+ * Entries are keyed by the file's path relative to the project root (`ProjectPath`), so a
+ * cache restored into another checkout still finds them.
  *
  * @internal not public API; may change in any release
  *
- * @see \Hihaho\RectorRules\Tests\Rector\NamingClasses\Support\SuffixRenameMapTest
+ * @see \Hihaho\RectorRules\Tests\Rector\NamingClasses\Support\DeclarationIndexTest
  *
- * @phpstan-type FileDeclarations array{digest: string, names: list<string>, classes: list<ClassDeclaration>}
+ * @phpstan-type FileDeclarations array{digest: string, contentHash: string, names: list<string>, classes: list<ClassDeclaration>}
  */
 final class DeclarationIndex
 {
-    /** @var array<string, FileDeclarations> */
+    /** @var array<string, FileDeclarations> keyed by project-relative path */
     private array $entries = [];
 
     /**
@@ -43,6 +48,7 @@ final class DeclarationIndex
     public function __construct(
         private readonly DeclarationCache $declarationCache,
         private readonly CorpusFiles $corpusFiles,
+        private readonly ProjectPath $projectPath = new ProjectPath(),
     ) {}
 
     public function reset(): void
@@ -72,42 +78,81 @@ final class DeclarationIndex
     }
 
     /**
-     * What this file declares: from the cache when its digest still matches, otherwise from
-     * `$parse`.
+     * What this file declares: from the cache when its stat digest or its bytes still
+     * match, otherwise from `$parse`.
      *
-     * `$parse` returning null means the file could not be read. Nothing is remembered in
-     * that case — a failed read leaves size and timestamps untouched, so an empty entry
-     * written from one would be reused for every later run and quietly take the file out of
-     * collision detection.
+     * A file that cannot be read is not remembered — a failed read leaves size and
+     * timestamps untouched, so an empty entry written from one would be reused for every
+     * later run and quietly take the file out of collision detection.
      *
      * @param  callable(string): (array{names: list<string>, classes: list<ClassDeclaration>}|null)  $parse
      * @return FileDeclarations
      */
     public function forFile(string $filePath, callable $parse): array
     {
+        $key = $this->projectPath->relative($filePath);
         $digest = $this->corpusFiles->digestOf($filePath);
-        $cached = $this->entries[$filePath] ?? null;
+        $cached = $this->entries[$key] ?? null;
 
         if ($cached !== null && $digest !== null && $cached['digest'] === $digest) {
             return $cached;
         }
 
+        $contentHash = $this->corpusFiles->contentHashOf($filePath);
+
+        if ($contentHash === null) {
+            return ['digest' => '', 'contentHash' => '', 'names' => [], 'classes' => []];
+        }
+
+        if ($cached !== null && $cached['contentHash'] === $contentHash) {
+            return $this->remember($filePath, [...$cached, 'digest' => $digest ?? '']);
+        }
+
         $parsed = $parse($filePath);
 
         if ($parsed === null) {
-            return ['digest' => '', 'names' => [], 'classes' => []];
+            return ['digest' => '', 'contentHash' => '', 'names' => [], 'classes' => []];
         }
 
-        $entry = ['digest' => $digest ?? '', 'names' => $parsed['names'], 'classes' => $parsed['classes']];
+        return $this->remember($filePath, [
+            'digest' => $digest ?? '',
+            'contentHash' => $contentHash,
+            'names' => $parsed['names'],
+            'classes' => $parsed['classes'],
+        ]);
+    }
 
-        $this->entries[$filePath] = $entry;
-        $this->isDirty = true;
+    /**
+     * A digest of what the given files declare, from the entries `forFile()` produced for
+     * them this run. It is all the scan's decisions depend on inside the corpus: an edit that
+     * declares nothing new, such as a method body, leaves it alone.
+     *
+     * @param  list<string>  $filePaths
+     */
+    public function declarationsDigestOf(array $filePaths): string
+    {
+        $context = hash_init('xxh128');
 
-        if ($digest === null || ! $this->corpusFiles->isFileSettled($filePath)) {
-            $this->unsettled[$filePath] = true;
+        foreach ($filePaths as $filePath) {
+            $key = $this->projectPath->relative($filePath);
+            $entry = $this->entries[$key] ?? null;
+
+            hash_update($context, $key . "\0");
+
+            if ($entry === null) {
+                hash_update($context, "unread\n");
+
+                continue;
+            }
+
+            hash_update($context, implode("\0", $entry['names']) . "\n");
+
+            foreach ($entry['classes'] as $class) {
+                hash_update($context, $class->fqcn . "\0" . ($class->parentFqcn ?? '') . "\0" . ($class->isAbstract ? '1' : '0') . "\n");
+            }
         }
 
-        return $entry;
+        return hash_final($context);
     }
 
     /**
@@ -122,13 +167,14 @@ final class DeclarationIndex
         $entries = [];
 
         foreach ($filePaths as $filePath) {
-            $entry = $this->entries[$filePath] ?? null;
+            $key = $this->projectPath->relative($filePath);
+            $entry = $this->entries[$key] ?? null;
 
-            if ($entry === null || $entry['digest'] === '' || isset($this->unsettled[$filePath])) {
+            if ($entry === null || $entry['digest'] === '' || isset($this->unsettled[$key])) {
                 continue;
             }
 
-            $entries[$filePath] = $entry;
+            $entries[$key] = $entry;
         }
 
         // Nothing parsed and nothing dropped means the file on disk already says this.
@@ -140,5 +186,23 @@ final class DeclarationIndex
 
         $this->isDirty = false;
         $this->loadedCount = count($entries);
+    }
+
+    /**
+     * @param  FileDeclarations  $entry
+     * @return FileDeclarations
+     */
+    private function remember(string $filePath, array $entry): array
+    {
+        $key = $this->projectPath->relative($filePath);
+
+        $this->entries[$key] = $entry;
+        $this->isDirty = true;
+
+        if ($entry['digest'] === '' || ! $this->corpusFiles->isFileSettled($filePath)) {
+            $this->unsettled[$key] = true;
+        }
+
+        return $entry;
     }
 }
