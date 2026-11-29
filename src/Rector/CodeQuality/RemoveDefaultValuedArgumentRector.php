@@ -6,14 +6,13 @@ namespace Hihaho\RectorRules\Rector\CodeQuality;
 
 use Hihaho\RectorRules\Rector\CodeQuality\Concerns\PreservesFluentNewline;
 use Hihaho\RectorRules\Rector\CodeQuality\Support\ArgumentCountSensitiveCallee;
+use Hihaho\RectorRules\Rector\CodeQuality\Support\BuiltinConstant;
 use Hihaho\RectorRules\Rector\CodeQuality\Support\ExactBuiltInCallee;
 use Hihaho\RectorRules\Rector\CodeQuality\Support\ExcludedCallMatcher;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
-use PhpParser\Node\Expr\ClassConstFetch;
-use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
@@ -94,6 +93,7 @@ final class RemoveDefaultValuedArgumentRector extends AbstractRector implements 
         private readonly ExcludedCallMatcher $excludedCallMatcher,
         private readonly ExactBuiltInCallee $exactBuiltInCallee,
         private readonly ArgumentCountSensitiveCallee $argumentCountSensitiveCallee,
+        private readonly BuiltinConstant $builtinConstant,
     ) {}
 
     public function configure(array $configuration): void
@@ -404,9 +404,11 @@ CODE_SAMPLE,
     }
 
     /**
-     * True for a side-effect-free constant literal: a bool/null `ConstFetch`, a scalar,
-     * a class constant, an empty array, or one of those behind a single unary `-`/`+`
-     * (`-1` parses as `UnaryMinus` wrapping a scalar, not a bare scalar).
+     * True for a side-effect-free constant literal: a scalar, a constant PHP itself
+     * defines (`true`, `false`, `null`, `COUNT_NORMAL`, `DateTimeZone::ALL`), an empty
+     * array, or one of those behind a single unary `-`/`+` (`-1` parses as `UnaryMinus`
+     * wrapping a scalar, not a bare scalar). A constant defined in code is not one:
+     * see BuiltinConstant.
      */
     private function isConstantLiteralValue(Expr $value): bool
     {
@@ -414,9 +416,8 @@ CODE_SAMPLE,
             $value = $value->expr;
         }
 
-        return $value instanceof ConstFetch
-            || $value instanceof Scalar
-            || $value instanceof ClassConstFetch
+        return $value instanceof Scalar
+            || $this->builtinConstant->isBuiltin($value)
             || ($value instanceof Array_ && $value->items === []);
     }
 

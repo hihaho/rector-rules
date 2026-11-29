@@ -112,6 +112,10 @@ into one `set()` call per pair, in source order.
   to one of those) and the argument is that exact type and value. The match is
   strict: `0` is not dropped against a `false` default. A computed default or an
   enum-case default (`= Status::Active`) is never droppable.
+- The argument itself must be a literal or a constant PHP defines (`true`,
+  `COUNT_NORMAL`, `DateTimeZone::ALL`). A constant defined in your code or a vendor
+  package (`self::PAGE_SIZE`, `Config::OPTIONS`) stays even when its value equals the
+  default: the call names it on purpose, and its value can change later.
 - By default it drops only an already-named default argument (order-independent) or a
   trailing positional default (iteratively). Both are safe on any callee, vendor
   included, since they couple to the default *value* only.
