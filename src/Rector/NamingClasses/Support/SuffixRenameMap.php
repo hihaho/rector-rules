@@ -102,6 +102,8 @@ final class SuffixRenameMap implements ResettableInterface
      */
     private array $declarationsDigests = [];
 
+    private readonly DeclarationTokenScanner $declarationTokenScanner;
+
     public function __construct(
         private readonly RenamedClassesDataCollector $renamedClassesDataCollector,
         private readonly Skipper $skipper,
@@ -110,6 +112,7 @@ final class SuffixRenameMap implements ResettableInterface
         $this->projectPath = new ProjectPath();
         $this->scanCacheKeys = new ScanCacheKeys($this->corpusFiles, (new PackageFingerprint())->resolve(), $this->projectPath);
         $this->pendingFileRenames = new PendingFileRenames($this->declaresShortName(...));
+        $this->declarationTokenScanner = new DeclarationTokenScanner();
     }
 
     public function reset(): void
@@ -327,7 +330,10 @@ final class SuffixRenameMap implements ResettableInterface
 
                 $newShortName = $resolveNewShortName($class);
 
-                if ($newShortName === null) {
+                // The declarations came from PHP's tokenizer. Rector parses with php-parser,
+                // and a file it cannot parse is never processed, so its class would keep
+                // its name while references to it were rewritten.
+                if ($newShortName === null || $this->parseStatements($filePath) === []) {
                     continue;
                 }
 
@@ -395,7 +401,9 @@ final class SuffixRenameMap implements ResettableInterface
      */
     private function parseDeclarations(string $filePath): ?array
     {
-        if ($this->corpusFiles->contentsOf($filePath) === null) {
+        $contents = $this->corpusFiles->contentsOf($filePath);
+
+        if ($contents === null) {
             return null;
         }
 
@@ -404,6 +412,14 @@ final class SuffixRenameMap implements ResettableInterface
 
         if (! $this->corpusFiles->mayContribute($filePath)) {
             return ['names' => $names, 'classes' => $classes];
+        }
+
+        // An order of magnitude cheaper than the php-parser walk below, which stays for a
+        // file PHP itself cannot parse.
+        $declarations = $this->declarationTokenScanner->scan($contents);
+
+        if ($declarations !== null) {
+            return $declarations;
         }
 
         foreach ($this->declarationsIn($filePath) as $classLike) {

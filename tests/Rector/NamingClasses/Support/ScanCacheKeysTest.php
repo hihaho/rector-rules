@@ -129,6 +129,42 @@ final class ScanCacheKeysTest extends AbstractLazyTestCase
         $this->assertNotSame($before, $keys->declarationCacheKeyFor([$this->directory]));
     }
 
+    public function test_clear_cache_makes_the_main_process_rescan(): void
+    {
+        $this->assertTrue($this->clearedFor(['vendor/bin/rector', 'process', 'src', '--clear-cache']));
+    }
+
+    public function test_clear_cache_does_not_make_a_parallel_worker_rescan(): void
+    {
+        // Rector hands --clear-cache on to every worker, which starts only after the main
+        // process has rescanned and stored the result. Honouring it there repeats the walk
+        // once per worker process.
+        $this->assertFalse($this->clearedFor(
+            ['vendor/bin/rector', 'worker', '--dry-run', '--clear-cache', '--port', '12345', '--identifier', 'abc', 'src'],
+        ));
+    }
+
+    public function test_without_clear_cache_nothing_is_cleared(): void
+    {
+        $this->assertFalse($this->clearedFor(['vendor/bin/rector', 'process', 'src']));
+        $this->assertFalse($this->clearedFor(['vendor/bin/rector', 'worker', '--port', '12345', 'src']));
+    }
+
+    /**
+     * @param  list<string>  $argv
+     */
+    private function clearedFor(array $argv): bool
+    {
+        $originalArgv = $_SERVER['argv'] ?? null;
+        $_SERVER['argv'] = $argv;
+
+        try {
+            return $this->keys()->cacheWasCleared();
+        } finally {
+            $_SERVER['argv'] = $originalArgv;
+        }
+    }
+
     private function keys(): ScanCacheKeys
     {
         return new ScanCacheKeys(new CorpusFiles(), 'a-package-fingerprint');

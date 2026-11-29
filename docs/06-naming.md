@@ -39,7 +39,8 @@ type hint and `new` expression all updated.
 To work regardless of the order Rector processes files in, and regardless of how many
 parallel workers it spreads them over, the rules scan every configured path once before
 traversal begins. The four rules share that scan, and its result is cached under Rector's
-cache directory, so an unchanged tree reuses it across runs. `--clear-cache` bypasses it.
+cache directory, so an unchanged tree reuses it across runs. `--clear-cache` makes the main
+process scan again. A parallel worker does not ignore a scan stored earlier in the same run.
 
 The cache is keyed on what the files contain and declare, with paths relative to the
 project root, so it also holds after a fresh checkout or on another machine: a CI job that
