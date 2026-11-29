@@ -6,6 +6,7 @@ namespace Hihaho\RectorRules\Rector\CodeQuality;
 
 use Hihaho\RectorRules\Rector\CodeQuality\Concerns\PreservesFluentNewline;
 use Hihaho\RectorRules\Rector\CodeQuality\Support\ArgumentCountSensitiveCallee;
+use Hihaho\RectorRules\Rector\CodeQuality\Support\DeprecatedImplicitDefault;
 use Hihaho\RectorRules\Rector\CodeQuality\Support\ExactBuiltInCallee;
 use Hihaho\RectorRules\Rector\CodeQuality\Support\ExcludedCallMatcher;
 use PhpParser\Node;
@@ -94,6 +95,7 @@ final class RemoveDefaultValuedArgumentRector extends AbstractRector implements 
         private readonly ExcludedCallMatcher $excludedCallMatcher,
         private readonly ExactBuiltInCallee $exactBuiltInCallee,
         private readonly ArgumentCountSensitiveCallee $argumentCountSensitiveCallee,
+        private readonly DeprecatedImplicitDefault $deprecatedImplicitDefault,
     ) {}
 
     public function configure(array $configuration): void
@@ -209,7 +211,12 @@ CODE_SAMPLE,
 
         $parameters = ParametersAcceptorSelectorVariantsWrapper::select($calleeReflection, $node, $scope)->getParameters();
 
-        [$removeIndexes, $renames] = $this->resolveDrops($args, $parameters, $this->allowsCascade($node, $calleeReflection, $scope));
+        [$removeIndexes, $renames] = $this->resolveDrops(
+            $args,
+            $parameters,
+            $calleeReflection,
+            $this->allowsCascade($node, $calleeReflection, $scope),
+        );
         if ($removeIndexes === [] || $this->argumentCountSensitiveCallee->isSensitive($calleeReflection)) {
             return null;
         }
@@ -244,8 +251,12 @@ CODE_SAMPLE,
      * @param  array<int, ParameterReflection>  $parameters
      * @return array{0: list<int>, 1: array<int, string>} [indexes to remove, index => name to assign]
      */
-    private function resolveDrops(array $args, array $parameters, bool $allowsCascade): array
-    {
+    private function resolveDrops(
+        array $args,
+        array $parameters,
+        MethodReflection|FunctionReflection $calleeReflection,
+        bool $allowsCascade,
+    ): array {
         $remove = [];
 
         // An unpacked argument (...$x) makes positions unknowable — never touch the call.
@@ -272,12 +283,16 @@ CODE_SAMPLE,
             }
 
             $parameter = $this->parameterByName($parameters, $arg->name->toString());
-            if ($parameter instanceof ParameterReflection && $this->argEqualsDefault($arg, $parameter)) {
+            if (
+                $parameter instanceof ParameterReflection
+                && $this->argEqualsDefault($arg, $parameter)
+                && ! $this->deprecatedImplicitDefault->isDeprecatedToOmit($calleeReflection, $parameter)
+            ) {
                 $remove[$index] = true;
             }
         }
 
-        $droppablePositional = $this->resolveDroppablePositional($args, $positionalIndexes, $parameters);
+        $droppablePositional = $this->resolveDroppablePositional($args, $positionalIndexes, $parameters, $calleeReflection);
 
         if ($allowsCascade && $this->cascadeDrop) {
             return $this->resolveCascadeDrops($remove, $positionalIndexes, $droppablePositional, $parameters);
@@ -309,13 +324,21 @@ CODE_SAMPLE,
      * trailing and cascade paths consume this map, so the guard covers both; the
      * named-argument path is unaffected (named args are order-independent, never stranded).
      *
+     * An argument PHP deprecates leaving out (see DeprecatedImplicitDefault) is never
+     * droppable, but it still equals its default, so it is not an override either: a
+     * default after it can still go.
+     *
      * @param  Arg[]  $args
      * @param  list<int>  $positionalIndexes
      * @param  array<int, ParameterReflection>  $parameters
      * @return array<int, bool>  keyed by arg index
      */
-    private function resolveDroppablePositional(array $args, array $positionalIndexes, array $parameters): array
-    {
+    private function resolveDroppablePositional(
+        array $args,
+        array $positionalIndexes,
+        array $parameters,
+        MethodReflection|FunctionReflection $calleeReflection,
+    ): array {
         $droppablePositional = [];
         $sawOverride = false;
         foreach ($positionalIndexes as $position => $argIndex) {
@@ -323,7 +346,9 @@ CODE_SAMPLE,
             $resolvable = $parameter instanceof ParameterReflection && ! $parameter->isVariadic();
             $isDroppable = $resolvable && $this->argEqualsDefault($args[$argIndex], $parameter);
 
-            $droppablePositional[$argIndex] = $isDroppable && ! $sawOverride;
+            $droppablePositional[$argIndex] = $isDroppable
+                && ! $sawOverride
+                && ! $this->deprecatedImplicitDefault->isDeprecatedToOmit($calleeReflection, $parameter);
 
             if ($resolvable && $parameter->isOptional() && ! $isDroppable) {
                 $sawOverride = true;

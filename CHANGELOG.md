@@ -2,6 +2,12 @@
 
 All notable changes to `hihaho/rector-rules` will be documented in this file.
 
+## Unreleased
+
+### Fixed
+
+- `RemoveDefaultValuedArgumentRector` no longer drops the `escape` argument of `str_getcsv()`, `fgetcsv()`, `fputcsv()` and the matching `SplFileObject` methods. PHP 8.4 deprecates leaving it out because its default will change, and Rector's own `AddEscapeArgumentRector` adds it back, so the two rules undid each other on every run. The other defaults of these calls are still dropped, so `str_getcsv($line, separator: ',', escape: '\\')` becomes `str_getcsv($line, escape: '\\')`.
+
 ## 1.7.0 - 2026-11-20
 
 ### Added

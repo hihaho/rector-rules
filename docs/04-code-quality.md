@@ -121,6 +121,10 @@ into one `set()` call per pair, in source order.
 - Covers function, method, static and constructor (`new`) calls. `in_array`,
   `array_search`, `array_keys` and `base64_decode` are skipped: phpstan-strict-rules checks
   their flag, so an explicit `false` marks a deliberate loose comparison and stays.
+- The `escape` argument of `str_getcsv()`, `fgetcsv()`, `fputcsv()` and
+  `SplFileObject::fgetcsv()`, `fputcsv()` and `setCsvControl()` stays even when it equals
+  the default: PHP 8.4 deprecates leaving it out, and Rector's `AddEscapeArgumentRector`
+  adds it back. The other defaults of these calls are still dropped.
 - A callee that behaves differently depending on how many arguments it gets is skipped:
   one whose body calls `func_num_args()` or `func_get_args()` (Laravel's `str(null)` is
   not `str()`, and `->where('a', null)` is not `->where('a')`), or a built-in with more
