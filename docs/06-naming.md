@@ -40,8 +40,8 @@ To work regardless of the order Rector processes files in, and regardless of how
 parallel workers it spreads them over, the rules scan every configured path once before
 traversal begins. The four rules share that scan, and its result is cached under Rector's
 cache directory. The cache holds across runs, fresh checkouts and machines, so a CI job
-that restores Rector's cache directory reuses it. `--clear-cache` makes the run scan once
-again. In the system temp dir the cache is kept per user; a cache directory inside the
+that restores Rector's cache directory reuses it. `--clear-cache` makes the main process
+scan again. In the system temp dir the cache is kept per user; a cache directory inside the
 project is shared between users.
 
 ### What to know before you run them
