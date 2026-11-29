@@ -2,6 +2,23 @@
 
 All notable changes to `hihaho/rector-rules` will be documented in this file.
 
+## 1.7.1 - 2026-11-29
+
+### Fixed
+
+- `RemoveDefaultValuedArgumentRector` keeps the `escape` argument of `str_getcsv()`, `fgetcsv()`, `fputcsv()` and the matching `SplFileObject` methods (#37). PHP 8.4 deprecates leaving it out, and Rector's `AddEscapeArgumentRector` added it back on the next run. The other default arguments of these calls are still dropped.
+- `RemoveDefaultValuedArgumentRector` keeps an argument written as a constant from your code or a vendor package, such as `self::PAGE_SIZE`, even when its value equals the default (#38). That value can change later. A constant PHP defines, such as `COUNT_NORMAL`, is still dropped.
+- Under `--clear-cache`, only the main process scans again for the `Add*SuffixRector` rules. A parallel worker reuses a scan stored earlier in the same run (#40).
+
+### Changed
+
+- The `Add*SuffixRector` rules read class declarations with PHP's tokenizer instead of php-parser (#39).
+- The scan cache of the `Add*SuffixRector` rules now holds after a fresh checkout and on another machine, so a CI job that restores Rector's cache directory reuses it (#41).
+
+Thanks to @webard for all five changes.
+
+**Full Changelog**: https://github.com/hihaho/rector-rules/compare/1.7.0...1.7.1
+
 ## 1.7.0 - 2026-11-20
 
 ### Added
