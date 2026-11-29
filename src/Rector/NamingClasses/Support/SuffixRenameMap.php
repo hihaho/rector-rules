@@ -239,6 +239,14 @@ final class SuffixRenameMap implements ResettableInterface
             ? null
             : $this->scanCache()->load($cacheKey);
 
+        // The key covers what the corpus declares, not whether Rector's parser can still read
+        // a file. `decide()` accepts a rename only for a file it can parse, and an edit into
+        // syntax that PHP knows and Rector's parser does not changes no declaration. Without
+        // this check, that class would keep its name while references to it were rewritten.
+        if ($decisions !== null && ! $this->acceptedFilesStillParse($decisions)) {
+            $decisions = null;
+        }
+
         if ($decisions === null) {
             $decisions = $this->decide($key, $resolveNewShortName, $paths, $destinationSuffixes);
 
@@ -248,6 +256,28 @@ final class SuffixRenameMap implements ResettableInterface
         }
 
         $this->apply($decisions);
+    }
+
+    /**
+     * @param  array{accepted: list<array{oldFqcn: string, newFqcn: string, newShortName: string, oldShortName: string, path: string, isOnlyClassInFile: bool}>, declined: list<string>}  $decisions
+     */
+    private function acceptedFilesStillParse(array $decisions): bool
+    {
+        $checked = [];
+
+        foreach ($decisions['accepted'] as $candidate) {
+            if (isset($checked[$candidate['path']])) {
+                continue;
+            }
+
+            if ($this->parseStatements($candidate['path']) === []) {
+                return false;
+            }
+
+            $checked[$candidate['path']] = true;
+        }
+
+        return true;
     }
 
     /**

@@ -494,6 +494,46 @@ final class SuffixRenameMapTest extends AbstractLazyTestCase
         }
     }
 
+    public function test_a_stored_decision_is_decided_again_when_its_file_no_longer_parses(): void
+    {
+        // The decisions key covers what the corpus declares, not whether Rector's parser can
+        // still read a file: an edit into syntax that PHP knows and the parser does not
+        // changes neither. A stored decision that points at an unparsable file stands in for
+        // that edit, and its tampered name tells a replay apart from a fresh scan.
+        $this->writeSettledClass('OrderShipped.php', 'OrderShipped');
+
+        SimpleParameterProvider::setParameter(Option::PATHS, [$this->directory]);
+
+        $resolver = static fn (ClassDeclaration $declaration): string => 'OrderShippedNotification';
+
+        $this->makeMap()->register('replay-unparsable-test', $resolver, ['Notification']);
+
+        $unparsablePath = $this->cacheDirectory . '/Unparsable.php';
+        file_put_contents($unparsablePath, "<?php\n\nclass Unparsable extends {\n");
+
+        $decisionsPath = $this->decisionsEntryPath();
+
+        /** @var array{accepted: list<array<string, mixed>>} $stored */
+        $stored = json_decode((string) file_get_contents($decisionsPath), true, 512, JSON_THROW_ON_ERROR);
+        $stored['accepted'][0]['path'] = $unparsablePath;
+        $stored['accepted'][0]['newShortName'] = 'TamperedNotification';
+        $stored['accepted'][0]['newFqcn'] = 'App\\Notifications\\TamperedNotification';
+        file_put_contents($decisionsPath, json_encode($stored, JSON_THROW_ON_ERROR));
+
+        $collector = new RenamedClassesDataCollector();
+
+        try {
+            $this->makeMapWith($collector)->register('replay-unparsable-test', $resolver, ['Notification']);
+        } finally {
+            unlink($unparsablePath);
+        }
+
+        $this->assertSame(
+            ['App\\Notifications\\OrderShipped' => 'App\\Notifications\\OrderShippedNotification'],
+            $collector->getOldToNewClasses(),
+        );
+    }
+
     public function test_a_replayed_decision_still_refuses_a_file_it_cannot_move(): void
     {
         // The guard lives on the replay path as well as the fresh one. `chmod` moves ctime,
