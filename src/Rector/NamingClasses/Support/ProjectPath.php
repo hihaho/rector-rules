@@ -100,8 +100,10 @@ final readonly class ProjectPath
             }
 
             foreach (['/', '\\'] as $separator) {
+                // Forward slashes on every system, so a key written on Windows matches one
+                // written elsewhere. A Windows file function accepts them as well.
                 if (str_starts_with($path, $root . $separator)) {
-                    return substr($path, strlen($root) + 1);
+                    return str_replace('\\', '/', substr($path, strlen($root) + 1));
                 }
             }
         }

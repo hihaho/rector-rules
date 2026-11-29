@@ -22,6 +22,16 @@ final class ProjectPathTest extends TestCase
         $this->assertSame('.', $projectPath->relative('/home/runner/work/app/'));
     }
 
+    public function test_a_windows_path_becomes_relative_with_forward_slashes(): void
+    {
+        // The same key on every system: a cache written on a Windows runner matches one
+        // written on Linux, and a Windows file function accepts forward slashes.
+        $projectPath = new ProjectPath('C:\\builds\\app');
+
+        $this->assertSame('src/Mail/Welcome.php', $projectPath->relative('C:\\builds\\app\\src\\Mail\\Welcome.php'));
+        $this->assertSame('src/Mail/Welcome.php', $projectPath->relative('C:\\builds\\app/src/Mail\\Welcome.php'));
+    }
+
     public function test_a_path_outside_the_project_stays_as_it_is(): void
     {
         $projectPath = new ProjectPath('/home/runner/work/app');
