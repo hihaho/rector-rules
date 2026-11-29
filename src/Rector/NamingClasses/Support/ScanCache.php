@@ -14,8 +14,9 @@ namespace Hihaho\RectorRules\Rector\NamingClasses\Support;
  * that first scan is warm for all of them, and for the next run of an unchanged corpus.
  *
  * The cache stores decisions, never parsed code: which classes the scan claims and which
- * it refused, as plain scalars. A miss costs a `stat()` per corpus file to build the key;
- * a hit saves the read-and-parse of every file in it.
+ * it refused, as plain scalars. The path of a claimed class is stored relative to the
+ * project root (`ProjectPath`), so a decision restored into another checkout renames the
+ * file in that checkout.
  *
  * Every failure mode here is a miss, never a wrong answer: an unreadable, truncated,
  * foreign or malformed entry is discarded and the corpus is scanned.
@@ -28,7 +29,10 @@ namespace Hihaho\RectorRules\Rector\NamingClasses\Support;
  */
 final readonly class ScanCache
 {
-    public function __construct(private JsonFileStore $jsonFileStore) {}
+    public function __construct(
+        private JsonFileStore $jsonFileStore,
+        private ProjectPath $projectPath = new ProjectPath(),
+    ) {}
 
     /**
      * @return Decisions|null
@@ -37,7 +41,15 @@ final readonly class ScanCache
     {
         $decoded = $this->jsonFileStore->read($cacheKey);
 
-        return $this->isWellFormed($decoded) ? $decoded : null;
+        if (! $this->isWellFormed($decoded)) {
+            return null;
+        }
+
+        foreach ($decoded['accepted'] as $index => $candidate) {
+            $decoded['accepted'][$index]['path'] = $this->projectPath->absolute($candidate['path']);
+        }
+
+        return $decoded;
     }
 
     /**
@@ -45,6 +57,10 @@ final readonly class ScanCache
      */
     public function store(string $cacheKey, array $decisions): void
     {
+        foreach ($decisions['accepted'] as $index => $candidate) {
+            $decisions['accepted'][$index]['path'] = $this->projectPath->relative($candidate['path']);
+        }
+
         $this->jsonFileStore->write($cacheKey, $decisions);
     }
 

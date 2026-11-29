@@ -8,9 +8,9 @@ use Hihaho\RectorRules\Rector\NamingClasses\Support\CorpusFiles;
 use Rector\Testing\PHPUnit\AbstractLazyTestCase;
 
 /**
- * The digest and the settled check are the whole of the scan cache's invalidation. If they
- * are wrong, a run reuses decisions taken against different code — so they are pinned here
- * rather than only through the cache that consumes them.
+ * The stat digest, the content hash and the settled check decide whether a cached parse of
+ * a file is reused. If they are wrong, a run replays declarations taken from different code,
+ * so they are pinned here rather than only through the index that consumes them.
  */
 final class CorpusFilesTest extends AbstractLazyTestCase
 {
@@ -38,68 +38,92 @@ final class CorpusFilesTest extends AbstractLazyTestCase
         parent::tearDown();
     }
 
-    public function test_an_unchanged_corpus_digests_the_same_from_a_fresh_instance(): void
+    public function test_the_same_bytes_hash_the_same_whenever_they_were_written(): void
     {
-        $this->writeFile('Alpha.php', 'Alpha');
+        // What a fresh checkout looks like: the same file, a new modification time.
+        $path = $this->writeFile('Alpha.php', 'Alpha');
+        $before = $this->contentHash($path);
 
-        $this->assertSame($this->digest(), $this->digest());
+        touch($path, time() - 3600);
+        clearstatcache(true, $path);
+
+        $this->assertNotNull($before);
+        $this->assertSame($before, $this->contentHash($path));
     }
 
-    public function test_an_edit_that_changes_a_file_length_changes_the_digest(): void
+    public function test_an_edit_of_the_same_length_changes_the_content_hash(): void
     {
-        $this->writeFile('Alpha.php', 'Alpha');
-        $before = $this->digest();
+        // The case the stat digest cannot see when it lands in the same second.
+        $path = $this->writeFile('Alpha.php', 'Alpha');
+        $before = $this->contentHash($path);
+
+        $this->writeFile('Alpha.php', 'Gamma');
+
+        $this->assertNotSame($before, $this->contentHash($path));
+    }
+
+    public function test_an_edit_that_changes_a_file_length_changes_the_stat_digest(): void
+    {
+        $path = $this->writeFile('Alpha.php', 'Alpha');
+        $before = $this->statDigest($path);
 
         $this->writeFile('Alpha.php', 'AlphaWithALongerName');
 
-        $this->assertNotSame($before, $this->digest());
+        $this->assertNotSame($before, $this->statDigest($path));
     }
 
-    public function test_adding_a_file_changes_the_digest(): void
-    {
-        $this->writeFile('Alpha.php', 'Alpha');
-        $before = $this->digest();
-
-        $this->writeFile('Beta.php', 'Beta');
-
-        $this->assertNotSame($before, $this->digest());
-    }
-
-    public function test_removing_a_file_changes_the_digest(): void
-    {
-        $this->writeFile('Alpha.php', 'Alpha');
-        $this->writeFile('Beta.php', 'Beta');
-        $before = $this->digest();
-
-        unlink($this->directory . '/Beta.php');
-
-        $this->assertNotSame($before, $this->digest());
-    }
-
-    public function test_a_corpus_written_this_second_is_not_settled(): void
+    public function test_a_file_written_this_second_is_not_settled(): void
     {
         // Modification times are second-granular, so a file touched in the current second
-        // may still be edited without the digest moving. Nothing may be cached against it.
-        $this->writeFile('Alpha.php', 'Alpha');
+        // may still be edited without its stat digest moving.
+        $path = $this->writeFile('Alpha.php', 'Alpha');
 
-        $this->assertFalse((new CorpusFiles())->isSettled([$this->directory]));
+        $corpusFiles = new CorpusFiles();
+        $corpusFiles->in([$this->directory]);
+
+        $this->assertFalse($corpusFiles->isFileSettled($this->corpusPath($corpusFiles, $path)));
     }
 
-    public function test_a_corpus_whose_files_predate_this_second_is_settled(): void
+    public function test_a_file_that_predates_this_second_is_settled(): void
     {
         $path = $this->writeFile('Alpha.php', 'Alpha');
 
         touch($path, time() - 5);
         clearstatcache(true, $path);
 
-        $this->assertTrue((new CorpusFiles())->isSettled([$this->directory]));
+        $corpusFiles = new CorpusFiles();
+        $corpusFiles->in([$this->directory]);
+
+        $this->assertTrue($corpusFiles->isFileSettled($this->corpusPath($corpusFiles, $path)));
     }
 
-    private function digest(): string
+    private function contentHash(string $path): ?string
     {
-        // A fresh instance every time: both the listing and the digest are memoised, so a
-        // reused one would answer from the walk it already did.
-        return (new CorpusFiles())->fingerprintOf([$this->directory]);
+        // A fresh instance every time: a reused one would answer from the read it already did.
+        return (new CorpusFiles())->contentHashOf($path);
+    }
+
+    private function statDigest(string $path): ?string
+    {
+        $corpusFiles = new CorpusFiles();
+        $corpusFiles->in([$this->directory]);
+
+        return $corpusFiles->digestOf($this->corpusPath($corpusFiles, $path));
+    }
+
+    /**
+     * The walk reports paths the way the directory iterator spells them, which on Windows is
+     * not how the test wrote them.
+     */
+    private function corpusPath(CorpusFiles $corpusFiles, string $path): string
+    {
+        foreach ($corpusFiles->in([$this->directory]) as $filePath) {
+            if (basename($filePath) === basename($path)) {
+                return $filePath;
+            }
+        }
+
+        self::fail(sprintf('%s is not in the corpus', basename($path)));
     }
 
     private function writeFile(string $fileName, string $className): string
@@ -107,6 +131,7 @@ final class CorpusFilesTest extends AbstractLazyTestCase
         $path = $this->directory . '/' . $fileName;
 
         file_put_contents($path, "<?php\n\nnamespace App\\Corpus;\n\nclass {$className}\n{\n}\n");
+        clearstatcache(true, $path);
 
         return $path;
     }

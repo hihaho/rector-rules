@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace Hihaho\RectorRules\Tests\Rector\NamingClasses\Support;
 
 use Hihaho\RectorRules\Rector\NamingClasses\Support\CorpusFiles;
+use Hihaho\RectorRules\Rector\NamingClasses\Support\ProjectPath;
 use Hihaho\RectorRules\Rector\NamingClasses\Support\ScanCacheKeys;
 use Rector\Testing\PHPUnit\AbstractLazyTestCase;
 
 /**
- * The difference between the two keys is the whole design: a decision depends on every file
- * in the corpus, a file's syntax depends only on that file. Keying declarations per corpus
- * state is what made an edit re-read everything, so it is pinned here.
+ * The difference between the two keys is the whole design: a decision depends on what every
+ * file in the corpus declares, a file's syntax depends only on that file. Keying declarations
+ * per corpus state is what made an edit re-read everything, so it is pinned here. Neither key
+ * may depend on where the checkout lives, or a cache restored on another machine never hits.
  */
 final class ScanCacheKeysTest extends AbstractLazyTestCase
 {
@@ -39,28 +41,29 @@ final class ScanCacheKeysTest extends AbstractLazyTestCase
         parent::tearDown();
     }
 
-    public function test_editing_a_file_changes_the_decisions_key(): void
+    public function test_a_change_in_what_the_corpus_declares_changes_the_decisions_key(): void
     {
-        $this->writeFile('Alpha.php', 'Alpha');
+        $keys = $this->keys();
 
-        $before = $this->keys()->cacheKeyFor('a-rule', [$this->directory]);
-
-        $this->writeFile('Alpha.php', 'AlphaWithALongerName');
-
-        $this->assertNotSame($before, $this->keys()->cacheKeyFor('a-rule', [$this->directory]));
+        $this->assertNotSame(
+            $keys->cacheKeyFor('a-rule', [$this->directory], 'one-declarations-digest'),
+            $keys->cacheKeyFor('a-rule', [$this->directory], 'another-declarations-digest'),
+        );
     }
 
-    public function test_editing_a_file_leaves_the_declarations_key_alone(): void
+    public function test_two_checkouts_of_the_same_project_get_the_same_keys(): void
     {
-        // Otherwise every edit would throw away the syntax of every other file.
-        $this->writeFile('Alpha.php', 'Alpha');
+        // A CI runner restores the cache another runner wrote, into a checkout at another path.
+        $keysAt = static function (string $root): array {
+            $keys = new ScanCacheKeys(new CorpusFiles(), 'a-package-fingerprint', new ProjectPath($root));
 
-        $before = $this->keys()->declarationCacheKeyFor([$this->directory]);
+            return [
+                $keys->cacheKeyFor('a-rule', [$root . '/src', $root . '/tests'], 'a-declarations-digest'),
+                $keys->declarationCacheKeyFor([$root . '/src', $root . '/tests']),
+            ];
+        };
 
-        $this->writeFile('Alpha.php', 'AlphaWithALongerName');
-        $this->writeFile('Beta.php', 'Beta');
-
-        $this->assertSame($before, $this->keys()->declarationCacheKeyFor([$this->directory]));
+        $this->assertSame($keysAt('/home/runner/work/app'), $keysAt('/builds/app'));
     }
 
     public function test_the_two_keys_are_not_the_same(): void
@@ -70,7 +73,7 @@ final class ScanCacheKeysTest extends AbstractLazyTestCase
         $keys = $this->keys();
 
         $this->assertNotSame(
-            $keys->cacheKeyFor('a-rule', [$this->directory]),
+            $keys->cacheKeyFor('a-rule', [$this->directory], 'a-declarations-digest'),
             $keys->declarationCacheKeyFor([$this->directory]),
         );
     }
@@ -82,8 +85,8 @@ final class ScanCacheKeysTest extends AbstractLazyTestCase
         $keys = $this->keys();
 
         $this->assertNotSame(
-            $keys->cacheKeyFor('one-rule', [$this->directory]),
-            $keys->cacheKeyFor('another-rule', [$this->directory]),
+            $keys->cacheKeyFor('one-rule', [$this->directory], 'a-declarations-digest'),
+            $keys->cacheKeyFor('another-rule', [$this->directory], 'a-declarations-digest'),
         );
     }
 
@@ -94,7 +97,7 @@ final class ScanCacheKeysTest extends AbstractLazyTestCase
 
         $keys = new ScanCacheKeys(new CorpusFiles(), null);
 
-        $this->assertNull($keys->cacheKeyFor('a-rule', [$this->directory]));
+        $this->assertNull($keys->cacheKeyFor('a-rule', [$this->directory], 'a-declarations-digest'));
         $this->assertNull($keys->declarationCacheKeyFor([$this->directory]));
     }
 

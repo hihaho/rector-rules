@@ -54,14 +54,6 @@ final class CorpusFiles
     private array $filePathsByPathSet = [];
 
     /**
-     * Corpus digest per path set. Every registering rule asks for the same one, and it
-     * costs a `stat()` per file to build.
-     *
-     * @var array<string, string>
-     */
-    private array $fingerprintByPathSet = [];
-
-    /**
      * Size and modification time per file, captured during the walk that lists them —
      * `SplFileInfo` is already holding the stat at that point, so the digest costs one
      * pass over the corpus rather than two.
@@ -90,7 +82,6 @@ final class CorpusFiles
     {
         $this->destinationSuffixes = self::DEFAULT_DESTINATION_SUFFIXES;
         $this->filePathsByPathSet = [];
-        $this->fingerprintByPathSet = [];
         $this->statByFile = [];
         $this->filteredOut = [];
         $this->lastReadPath = null;
@@ -170,8 +161,8 @@ final class CorpusFiles
     }
 
     /**
-     * A single file's stat digest — the per-file half of `fingerprintOf()`, used to decide
-     * whether a cached parse of it can be reused.
+     * A single file's stat digest, the cheap test of whether a cached parse of it can be
+     * reused. `contentHashOf()` is the exact one.
      *
      * Null when the file was not seen by the walk, which the caller must treat as "parse it".
      */
@@ -187,8 +178,10 @@ final class CorpusFiles
     }
 
     /**
-     * Whether this file's modification time is far enough in the past to digest — see
-     * `isSettled()` for why the current second is excluded.
+     * Whether this file's modification time is far enough in the past to trust its stat
+     * digest. Modification times have one-second granularity, so an edit that lands in the
+     * same second the digest was taken, and does not change the file's length, produces an
+     * identical digest.
      *
      * Modification time alone is the right gate even though the digest also carries change
      * time. A write moves both, so a stored entry always has an mtime strictly older than
@@ -201,71 +194,6 @@ final class CorpusFiles
         $stat = $this->statByFile[$filePath] ?? null;
 
         return $stat !== null && $stat['mtime'] < time();
-    }
-
-    /**
-     * Whether the corpus is settled enough for a digest of it to be trustworthy.
-     *
-     * Modification times have one-second granularity, so an edit that lands in the same
-     * second the digest was taken — and does not change the file's length — produces an
-     * identical digest. Storing a result under such a digest is how a later run gets a
-     * stale answer that looks valid. Refusing to store while any file's mtime falls in the
-     * current second closes that window: by the time a digest is stored, every file in it
-     * has an mtime strictly in the past, so any subsequent edit must move it.
-     *
-     * @param  list<string>  $paths
-     */
-    public function isSettled(array $paths): bool
-    {
-        $currentSecond = time();
-
-        foreach ($this->in($paths) as $filePath) {
-            $stat = $this->statByFile[$filePath] ?? null;
-
-            if ($stat === null || $stat['mtime'] >= $currentSecond) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    /**
-     * A digest of the corpus as it was when its files were listed — every file the walk
-     * would visit, with its size and modification time. Two runs that produce the same
-     * digest see the same declarations, which is what makes a cached scan safe to reuse,
-     * provided `isSettled()` held when it was stored.
-     *
-     * Memoised per path set alongside the listing, so it describes the corpus as of the
-     * walk rather than as of the call.
-     *
-     * @param  list<string>  $paths
-     */
-    public function fingerprintOf(array $paths): string
-    {
-        $pathSetKey = implode('|', $paths);
-
-        if (isset($this->fingerprintByPathSet[$pathSetKey])) {
-            return $this->fingerprintByPathSet[$pathSetKey];
-        }
-
-        $parts = [];
-
-        foreach ($this->in($paths) as $filePath) {
-            $stat = $this->statByFile[$filePath] ?? null;
-
-            // Change time as well as modification time: an `rsync -a`, a `tar -x` or a
-            // restored CI workspace replaces a file's contents while preserving mtime and
-            // size, and a write always moves ctime. It is second-granular like mtime, so it
-            // narrows that window rather than closing it — a replacement landing in the
-            // same second as the original write is still invisible here. `isSettled()` is
-            // what keeps such a corpus from being cached in the first place.
-            $parts[] = $stat === null
-                ? $filePath . '|missing'
-                : $filePath . '|' . $stat['mtime'] . '|' . $stat['ctime'] . '|' . $stat['size'];
-        }
-
-        return $this->fingerprintByPathSet[$pathSetKey] = hash('xxh128', implode("\n", $parts));
     }
 
     private function rememberStat(SplFileInfo $fileInfo): void
@@ -287,6 +215,17 @@ final class CorpusFiles
     public function destinationSuffixes(): array
     {
         return $this->destinationSuffixes;
+    }
+
+    /**
+     * A digest of the file's bytes, which, unlike its stat digest, is the same in another
+     * checkout of the same file. Null when the file cannot be read.
+     */
+    public function contentHashOf(string $filePath): ?string
+    {
+        $contents = $this->contentsOf($filePath);
+
+        return $contents === null ? null : hash('xxh128', $contents);
     }
 
     public function contentsOf(string $filePath, bool $fresh = false): ?string

@@ -42,6 +42,13 @@ traversal begins. The four rules share that scan, and its result is cached under
 cache directory, so an unchanged tree reuses it across runs. `--clear-cache` makes the main
 process scan again. A parallel worker does not ignore a scan stored earlier in the same run.
 
+The cache is keyed on what the files contain and declare, with paths relative to the
+project root, so it also holds after a fresh checkout or on another machine: a CI job that
+restores Rector's cache directory reuses it. An edit that declares nothing new, such as a
+change inside a method, keeps the scan's decisions. With Rector's default cache directory in
+the system temp dir the entries are kept per user; a cache directory inside the project is
+shared, so a runner that restores it as another user still reads it.
+
 ### What to know before you run them
 
 - **Registering a rule directly needs `rector/extension-installer`.** `HihahoSetList::NAMING`

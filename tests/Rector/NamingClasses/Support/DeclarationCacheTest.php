@@ -46,6 +46,7 @@ final class DeclarationCacheTest extends AbstractLazyTestCase
         $entries = [
             '/app/Notifications/OrderShipped.php' => [
                 'digest' => '111|222|333',
+                'contentHash' => 'a-content-hash',
                 'names' => ['App\Notifications\OrderShipped'],
                 'classes' => [new ClassDeclaration(
                     'App\Notifications\OrderShipped',
@@ -66,7 +67,7 @@ final class DeclarationCacheTest extends AbstractLazyTestCase
     {
         // A file the filter skipped has no declarations, and remembering that is the point:
         // next run it costs a stat instead of a read.
-        $entries = ['/app/helpers.php' => ['digest' => '1|2|3', 'names' => [], 'classes' => []]];
+        $entries = ['/app/helpers.php' => ['digest' => '1|2|3', 'contentHash' => 'a-content-hash', 'names' => [], 'classes' => []]];
 
         $declarationCache = $this->makeCache();
         $declarationCache->store('a-corpus', $entries);
@@ -79,6 +80,7 @@ final class DeclarationCacheTest extends AbstractLazyTestCase
         $entries = [
             '/app/Plain.php' => [
                 'digest' => '1|2|3',
+                'contentHash' => 'a-content-hash',
                 'names' => ['App\Plain'],
                 'classes' => [new ClassDeclaration('App\Plain', 'Plain', null, false)],
             ],
@@ -102,14 +104,14 @@ final class DeclarationCacheTest extends AbstractLazyTestCase
     {
         // One bad entry costs a re-parse of that file, not of the corpus.
         $this->makeCache()->store('a-corpus', [
-            '/app/Good.php' => ['digest' => '1|2|3', 'names' => ['App\Good'], 'classes' => []],
+            '/app/Good.php' => ['digest' => '1|2|3', 'contentHash' => 'a-content-hash', 'names' => ['App\Good'], 'classes' => []],
         ]);
 
         $path = $this->onlyEntryPath();
         $stored = json_decode((string) file_get_contents($path), true);
         $this->assertIsArray($stored);
 
-        $stored['/app/Bad.php'] = ['digest' => '4|5|6', 'names' => 'not-a-list', 'classes' => []];
+        $stored['/app/Bad.php'] = ['digest' => '4|5|6', 'contentHash' => 'a-content-hash', 'names' => 'not-a-list', 'classes' => []];
         file_put_contents($path, (string) json_encode($stored));
 
         $loaded = $this->makeCache()->load('a-corpus');
@@ -124,6 +126,7 @@ final class DeclarationCacheTest extends AbstractLazyTestCase
         $this->makeCache()->store('a-corpus', [
             '/app/Order.php' => [
                 'digest' => '1|2|3',
+                'contentHash' => 'a-content-hash',
                 'names' => ['App\Order'],
                 'classes' => [new ClassDeclaration('App\Order', 'Order', null, false)],
             ],
@@ -141,7 +144,7 @@ final class DeclarationCacheTest extends AbstractLazyTestCase
     public function test_a_truncated_file_is_empty_rather_than_an_error(): void
     {
         $this->makeCache()->store('a-corpus', [
-            '/app/Order.php' => ['digest' => '1|2|3', 'names' => [], 'classes' => []],
+            '/app/Order.php' => ['digest' => '1|2|3', 'contentHash' => 'a-content-hash', 'names' => [], 'classes' => []],
         ]);
 
         file_put_contents($this->onlyEntryPath(), '{"/app/Order.php":{"dig');
