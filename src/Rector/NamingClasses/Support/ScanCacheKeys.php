@@ -84,10 +84,17 @@ final readonly class ScanCacheKeys
      *
      * Rector passes `--clear-cache` on to every parallel worker. The main process builds its
      * container, and so walks the corpus and stores fresh decisions, before it starts the
-     * first worker. A worker that honoured the flag too would only repeat that walk, once per
-     * worker process, which on a large corpus costs more than the rest of the run. So only
-     * the main process honours it. A worker is told apart the way Rector itself does it before
-     * touching its cache (`RectorContainerFactory`): its first argument is `worker`.
+     * first worker. Any entry a worker finds was therefore stored during this run, and a
+     * worker that honoured the flag would only repeat the walk. So only the main process
+     * honours it.
+     *
+     * Rector itself deletes its cache directory under `--clear-cache` after the container is
+     * built, so a worker that starts at once still finds no entry and walks the corpus. The
+     * saving is for a worker that starts after another one has stored its result.
+     *
+     * Rector starts a worker as `<script> worker ...`, so its first argument is `worker`.
+     * Rector checks the same argument before it touches its cache (`RectorContainerFactory`),
+     * through its own `ArgvInput`, which this package does not depend on.
      */
     public function cacheWasCleared(): bool
     {
