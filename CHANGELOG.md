@@ -2,12 +2,6 @@
 
 All notable changes to `hihaho/rector-rules` will be documented in this file.
 
-## Unreleased
-
-### Fixed
-
-- `RemoveDefaultValuedArgumentRector` no longer drops an argument written as a constant defined in code, such as `self::PAGE_SIZE` or a namespaced `const`. The rule compared the constant's current value with the default, so `$repository->sync('key', self::OPTIONS)` became `$repository->sync('key')` while `OPTIONS` was still an empty array, and the call stopped following the constant once it got entries. Constants PHP itself defines (`true`, `COUNT_NORMAL`, `DateTimeZone::ALL`) are still dropped.
-
 ## 1.7.0 - 2026-11-20
 
 ### Added
