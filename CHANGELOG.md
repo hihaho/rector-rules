@@ -2,16 +2,6 @@
 
 All notable changes to `hihaho/rector-rules` will be documented in this file.
 
-## Unreleased
-
-### Changed
-
-- **The suffix scan's cache survives a fresh checkout and another machine.** It used to be keyed on every file's modification time, on absolute paths and on Composer's install paths, and kept per user, so a CI job that restores Rector's cache directory never reused it: a checkout writes every file anew, and another runner has another workspace path and maybe another user. On a 30,000-file project a one-file run after `touch`ing every file (the same bytes, new timestamps) took 9.9 s, the same as with no cache at all; it now takes 2.4 s. A cold run and a run on an unchanged tree cost the same as before.
-  - A file whose stat digest moved is hashed, and its cached declarations are reused when its bytes did not change.
-  - The decisions are keyed on what the corpus declares, not on its timestamps, so an edit that declares nothing new, such as a method body, keeps them.
-  - Paths in both caches are relative to the project root, and the package fingerprint holds versions, references and the package's own file contents, not install paths or modification times.
-  - The per-user suffix on the cache directory applies only when Rector's cache directory is in the system temp dir, Rector's default. A cache directory inside the project is shared.
-
 ## 1.7.0 - 2026-11-20
 
 ### Added
