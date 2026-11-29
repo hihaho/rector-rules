@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Hihaho\RectorRules\Rector\NamingClasses\Support;
 
-use ParseError;
+use CompileError;
 use PhpToken;
 
 /**
@@ -15,7 +15,8 @@ use PhpToken;
  * cold scan cost, and the scan reads four values per class. `TOKEN_PARSE` runs PHP's own
  * parser over the file, so the tokens come with the context only a parser has (`enum` and
  * other soft keywords used as names are plain identifiers), and a file PHP cannot parse
- * comes back as null for the caller to hand to php-parser instead.
+ * comes back as null for the caller to hand to php-parser instead. That includes a file
+ * PHP's parser rejects with a `CompileError` (`public public $x;`), not only a `ParseError`.
  *
  * The answers match php-parser with `NameResolver` for every file PHP can parse: a named
  * class-like anywhere outside another class-like, its namespace as written, and an
@@ -60,6 +61,18 @@ final class DeclarationTokenScanner
      */
     private int $importDepth = 0;
 
+    /**
+     * The index of the `{` that opens the body of the last class-like found, or -1.
+     */
+    private int $classLikeBodyStart = -1;
+
+    /**
+     * The brace depth outside the class-like body the walk is in, or null outside one. The
+     * php-parser walk stops at a class-like, so a class declared inside one of its methods
+     * is not a declaration of the file.
+     */
+    private ?int $classLikeBodyDepth = null;
+
     /** @var list<string> */
     private array $names = [];
 
@@ -73,7 +86,7 @@ final class DeclarationTokenScanner
     {
         try {
             $this->tokens = PhpToken::tokenize($contents, TOKEN_PARSE);
-        } catch (ParseError) {
+        } catch (CompileError) {
             return null;
         }
 
@@ -81,6 +94,8 @@ final class DeclarationTokenScanner
         $this->imports = [];
         $this->depth = 0;
         $this->importDepth = 0;
+        $this->classLikeBodyStart = -1;
+        $this->classLikeBodyDepth = null;
         $this->names = [];
         $this->classes = [];
 
@@ -107,6 +122,10 @@ final class DeclarationTokenScanner
         $id = $this->tokens[$index]->id;
 
         if (in_array($id, self::OPENING_BRACES, true)) {
+            if ($index === $this->classLikeBodyStart) {
+                $this->classLikeBodyDepth = $this->depth;
+            }
+
             ++$this->depth;
 
             return $index;
@@ -115,6 +134,10 @@ final class DeclarationTokenScanner
         if ($id === self::CLOSING_BRACE) {
             --$this->depth;
 
+            if ($this->depth === $this->classLikeBodyDepth) {
+                $this->classLikeBodyDepth = null;
+            }
+
             return $index;
         }
 
@@ -122,12 +145,14 @@ final class DeclarationTokenScanner
             return $this->enterNamespace($index);
         }
 
-        if ($id === T_USE && $this->depth === $this->importDepth) {
+        // A closure binds variables with `use (...)`; an import never has a `(` after `use`.
+        if ($id === T_USE && $this->depth === $this->importDepth && ! $this->isTokenAt($this->nextSignificant($index), '(')) {
             return $this->readImports($index);
         }
 
-        if (in_array($id, self::CLASS_LIKE_KEYWORDS, true)) {
+        if (in_array($id, self::CLASS_LIKE_KEYWORDS, true) && $this->classLikeBodyDepth === null) {
             $this->readClassLike($index);
+            $this->classLikeBodyStart = $this->bodyStartOf($index);
         }
 
         return $index;
@@ -263,6 +288,29 @@ final class DeclarationTokenScanner
         }
 
         return false;
+    }
+
+    /**
+     * The first `{` after a class-like keyword, outside the parentheses of an anonymous
+     * class's constructor arguments, which can hold closures.
+     */
+    private function bodyStartOf(int $keywordIndex): int
+    {
+        $parentheses = 0;
+
+        for ($cursor = $keywordIndex + 1; isset($this->tokens[$cursor]); ++$cursor) {
+            $token = $this->tokens[$cursor];
+
+            if ($token->is('(')) {
+                ++$parentheses;
+            } elseif ($token->is(')')) {
+                --$parentheses;
+            } elseif ($parentheses === 0 && $token->is('{')) {
+                return $cursor;
+            }
+        }
+
+        return -1;
     }
 
     /**

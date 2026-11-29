@@ -191,6 +191,52 @@ final class DeclarationTokenScannerTest extends TestCase
             class Next extends Command {}
             PHP];
 
+        yield 'a closure binding outside any function is not an import' => [<<<'PHP'
+            <?php
+            namespace App;
+            $callback = function () use ($value) { return Base::make($value); };
+            use Illuminate\Console\Command;
+            class Report extends Command {}
+            class Next extends Base {}
+            PHP];
+
+        yield 'a closure binding in a braced namespace is not an import' => [<<<'PHP'
+            <?php
+            namespace App {
+                $callback = function () use ($value) { return $value; };
+                use Illuminate\Console\Command;
+                class Report extends Command {}
+            }
+            PHP];
+
+        yield 'a class declared inside a class-like is not a declaration of the file' => [<<<'PHP'
+            <?php
+            namespace App;
+            class Outer
+            {
+                public function make(): void
+                {
+                    class Inner extends Outer {}
+                }
+            }
+            trait Helpers
+            {
+                public function make(): void
+                {
+                    class FromTrait {}
+                }
+            }
+            $object = new class (function () { return 1; }) {
+                public function __construct(public \Closure $factory) {}
+
+                public function make(): void
+                {
+                    class FromAnonymous {}
+                }
+            };
+            class After extends Outer {}
+            PHP];
+
         yield 'braces inside strings and heredocs' => [<<<'PHP'
             <?php
             namespace App;
@@ -225,6 +271,14 @@ final class DeclarationTokenScannerTest extends TestCase
     public function test_returns_null_for_a_file_php_cannot_parse(): void
     {
         $this->assertNull((new DeclarationTokenScanner())->scan("<?php\n\nclass Broken extends {\n"));
+    }
+
+    public function test_returns_null_for_a_file_php_rejects_with_a_compile_error(): void
+    {
+        $scanner = new DeclarationTokenScanner();
+
+        $this->assertNull($scanner->scan("<?php\n\nclass Broken { public public \$value; }\n"));
+        $this->assertNull($scanner->scan("<?php\n\nabstract final class Broken {}\n"));
     }
 
     public function test_reads_what_php_parser_reads_across_real_code(): void
