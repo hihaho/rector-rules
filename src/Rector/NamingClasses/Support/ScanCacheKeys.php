@@ -79,10 +79,24 @@ final readonly class ScanCacheKeys
         }
     }
 
+    /**
+     * Whether this process should ignore the stored decisions.
+     *
+     * Rector passes `--clear-cache` on to every parallel worker. The main process builds its
+     * container, and so walks the corpus and stores fresh decisions, before it starts the
+     * first worker. A worker that honoured the flag too would only repeat that walk, once per
+     * worker process, which on a large corpus costs more than the rest of the run. So only
+     * the main process honours it. A worker is told apart the way Rector itself does it before
+     * touching its cache (`RectorContainerFactory`): its first argument is `worker`.
+     */
     public function cacheWasCleared(): bool
     {
         $argv = $_SERVER['argv'] ?? [];
 
-        return is_array($argv) && in_array('--clear-cache', $argv, true);
+        if (! is_array($argv) || ! in_array('--clear-cache', $argv, true)) {
+            return false;
+        }
+
+        return ($argv[1] ?? null) !== 'worker';
     }
 }

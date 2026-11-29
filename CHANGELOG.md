@@ -2,6 +2,12 @@
 
 All notable changes to `hihaho/rector-rules` will be documented in this file.
 
+## Unreleased
+
+### Fixed
+
+- **`--clear-cache` no longer makes every parallel worker repeat the suffix scan.** Rector passes the flag on to its workers, and each worker process walked the whole corpus again after the main process had already walked it and stored the result. On a 30,000-file project with 14 workers that was 28 extra walks and about 590 s of CPU. Only the main process honours the flag now; a worker reuses what the main process stored. Rector itself deletes its cache directory under `--clear-cache` after the container is built, which takes the main process's entry with it, so the first round of workers still walks the corpus until Rector clears that directory before the container is built.
+
 ## 1.7.0 - 2026-11-20
 
 ### Added
