@@ -2,12 +2,6 @@
 
 All notable changes to `hihaho/rector-rules` will be documented in this file.
 
-## Unreleased
-
-### Changed
-
-- **The suffix rules' corpus scan reads class declarations from PHP's tokenizer.** A cold scan built a php-parser syntax tree for every file that could hold a candidate and resolved every name in it, to read four values per class. It now uses `PhpToken::tokenize()` with `TOKEN_PARSE`, which runs PHP's own parser, and resolves only the `extends` names; a file PHP cannot parse still goes through php-parser. On a 30,000-file project a cold scan went from 8.6 to 10.2 s down to 4.4 s, and a one-file run on a cold cache from 11.8 to 13.6 s down to 7.7 s. A class the scan would rename is still parsed with php-parser before the rename is accepted, because Rector cannot process a file php-parser cannot read. The answers match the php-parser walk on every file of that project and of its `vendor/`, about 74,000 files.
-
 ## 1.7.0 - 2026-11-20
 
 ### Added
