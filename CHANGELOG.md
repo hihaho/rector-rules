@@ -2,6 +2,16 @@
 
 All notable changes to `hihaho/rector-rules` will be documented in this file.
 
+## 1.7.2 - 2026-11-30
+
+### Changed
+
+- In a parallel run without `--clear-cache`, a worker for the `Add*SuffixRector` rules no longer walks the whole codebase before it starts. It takes the scan result the main process worked out for the same run (#42).
+
+Thanks to @webard for this change.
+
+**Full Changelog**: https://github.com/hihaho/rector-rules/compare/1.7.1...1.7.2
+
 ## 1.7.1 - 2026-11-29
 
 ### Fixed
