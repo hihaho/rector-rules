@@ -7,24 +7,17 @@ namespace Hihaho\RectorRules\Rector\NamingClasses\Support;
 use JsonException;
 
 /**
- * Hands the declarations digest the main process worked out to its parallel workers.
+ * Hands the declarations digest the main process worked out to its parallel workers, so a
+ * worker does not walk the whole corpus again to reach the same digest.
  *
- * The decisions key carries a digest of what the whole corpus declares, and working it out
- * means listing every corpus file, taking its stat and asking Rector's `Skipper` about it.
- * Every parallel worker builds its own container, so every worker did that again before it
- * could read the decisions the main process had just stored. Measured on a 30,000-file
- * corpus with 14 workers, that was about 7 s per worker process, and it made a cold run with
- * the suffix rules 70% slower than one without them.
- *
- * A worker processes the files the main process listed moments earlier, so the main
- * process's digest is the one it needs. It travels in an environment variable: Rector starts
- * every worker with the main process's environment, so it reaches this run's workers and
- * nothing else. A file under the cache directory would not do: a concurrent run in another
- * checkout of the same project shares its keys (paths are relative to the project root)
- * while its corpus may differ, and Rector deletes the directory under `--clear-cache`.
+ * It travels in an environment variable: Rector starts every worker with the main process's
+ * environment, so it reaches this run's workers and nothing else. A file under the cache
+ * directory would not do: a concurrent run in another checkout of the same project shares
+ * its keys while its corpus may differ, and Rector deletes the directory under
+ * `--clear-cache`.
  *
  * A worker that finds nothing here (an older main process, or caching disabled) works the
- * digest out itself, as before.
+ * digest out itself.
  *
  * @internal not public API; may change in any release
  *
