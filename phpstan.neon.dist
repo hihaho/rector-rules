@@ -58,3 +58,15 @@ parameters:
                 - tests/Config/RenamePropagationRegistrationTest.php
                 - tests/Rector/NamingClasses/RenamePropagation/AbstractRenamePropagationTestCase.php
                 - tests/Rector/NamingClasses/Support/SuffixRenameMapTest.php
+
+        # Rector starts its parallel workers with the main process's environment, which is
+        # the only channel that reaches this run's workers and nothing else; putenv() is how
+        # the main process writes to it. The variable carries this package's prefix, so it
+        # overwrites nothing of anyone else's.
+        -
+            identifier: disallowed.function
+            message: '#putenv\(\)#'
+            paths:
+                - src/Rector/NamingClasses/Support/MainProcessDigests.php
+                - tests/Rector/NamingClasses/Support/MainProcessDigestsTest.php
+                - tests/Rector/NamingClasses/Support/SuffixRenameMapTest.php

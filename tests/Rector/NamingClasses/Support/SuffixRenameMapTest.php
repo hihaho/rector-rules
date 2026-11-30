@@ -6,6 +6,7 @@ namespace Hihaho\RectorRules\Tests\Rector\NamingClasses\Support;
 
 use Hihaho\RectorRules\Rector\NamingClasses\AddNotificationSuffixRector;
 use Hihaho\RectorRules\Rector\NamingClasses\Support\ClassDeclaration;
+use Hihaho\RectorRules\Rector\NamingClasses\Support\MainProcessDigests;
 use Hihaho\RectorRules\Rector\NamingClasses\Support\SuffixRenameMap;
 use InvalidArgumentException;
 use Rector\Configuration\Option;
@@ -48,6 +49,10 @@ final class SuffixRenameMapTest extends AbstractLazyTestCase
         $this->cacheDirectory = $this->directory . '-cache';
 
         SimpleParameterProvider::setParameter(Option::CACHE_DIR, $this->cacheDirectory);
+
+        // The main process hands its digest to workers through the environment, which
+        // outlives a test.
+        putenv(MainProcessDigests::ENVIRONMENT_VARIABLE);
     }
 
     protected function tearDown(): void
@@ -77,6 +82,8 @@ final class SuffixRenameMapTest extends AbstractLazyTestCase
         }
 
         SimpleParameterProvider::setParameter(Option::CACHE_DIR, $this->originalCacheDirectory);
+
+        putenv(MainProcessDigests::ENVIRONMENT_VARIABLE);
     }
 
     public function test_renames_the_file_once_the_new_class_name_is_on_disk(): void
@@ -435,6 +442,96 @@ final class SuffixRenameMapTest extends AbstractLazyTestCase
         );
     }
 
+    public function test_a_parallel_worker_takes_the_main_process_digest_instead_of_walking_the_corpus(): void
+    {
+        $this->writeSettledClass('OrderShipped.php', 'OrderShipped');
+
+        SimpleParameterProvider::setParameter(Option::PATHS, [$this->directory]);
+
+        $resolver = static fn (ClassDeclaration $declaration): ?string => $declaration->shortName === 'OrderShipped'
+            ? 'OrderShippedNotification'
+            : null;
+
+        $this->makeMap()->register('worker-digest-test', $resolver, ['Notification']);
+
+        // Rewriting the stored decision tells a replay apart from a fresh walk.
+        $decisionsPath = $this->decisionsEntryPath();
+        $stored = (string) file_get_contents($decisionsPath);
+        file_put_contents($decisionsPath, str_replace('OrderShippedNotification', 'TamperedNotification', $stored));
+
+        // A file the main process never saw changes the digest a walk would produce, so only
+        // a worker that took the main process's digest still finds the stored decision.
+        $this->writeSettledClass('AddedLater.php', 'AddedLater');
+
+        $collector = new RenamedClassesDataCollector();
+
+        $this->asParallelWorker(fn () => $this->makeMapWith($collector)->register('worker-digest-test', $resolver, ['Notification']));
+
+        $this->assertSame(
+            ['App\\Notifications\\OrderShipped' => 'App\\Notifications\\TamperedNotification'],
+            $collector->getOldToNewClasses(),
+        );
+    }
+
+    public function test_a_parallel_worker_with_nothing_handed_over_walks_the_corpus(): void
+    {
+        $this->writeSettledClass('OrderShipped.php', 'OrderShipped');
+
+        SimpleParameterProvider::setParameter(Option::PATHS, [$this->directory]);
+
+        $resolver = static fn (ClassDeclaration $declaration): ?string => $declaration->shortName === 'OrderShipped'
+            ? 'OrderShippedNotification'
+            : null;
+
+        $this->makeMap()->register('worker-walk-test', $resolver, ['Notification']);
+
+        $decisionsPath = $this->decisionsEntryPath();
+        $stored = (string) file_get_contents($decisionsPath);
+        file_put_contents($decisionsPath, str_replace('OrderShippedNotification', 'TamperedNotification', $stored));
+
+        $this->writeSettledClass('AddedLater.php', 'AddedLater');
+
+        // A main process from before the hand-over, or one started without it.
+        putenv(MainProcessDigests::ENVIRONMENT_VARIABLE);
+
+        $collector = new RenamedClassesDataCollector();
+
+        $this->asParallelWorker(fn () => $this->makeMapWith($collector)->register('worker-walk-test', $resolver, ['Notification']));
+
+        $this->assertSame(
+            ['App\\Notifications\\OrderShipped' => 'App\\Notifications\\OrderShippedNotification'],
+            $collector->getOldToNewClasses(),
+        );
+    }
+
+    public function test_the_main_process_walks_the_corpus_even_with_a_digest_handed_over(): void
+    {
+        $this->writeSettledClass('OrderShipped.php', 'OrderShipped');
+
+        SimpleParameterProvider::setParameter(Option::PATHS, [$this->directory]);
+
+        $resolver = static fn (ClassDeclaration $declaration): ?string => $declaration->shortName === 'OrderShipped'
+            ? 'OrderShippedNotification'
+            : null;
+
+        $this->makeMap()->register('main-walk-test', $resolver, ['Notification']);
+
+        $decisionsPath = $this->decisionsEntryPath();
+        $stored = (string) file_get_contents($decisionsPath);
+        file_put_contents($decisionsPath, str_replace('OrderShippedNotification', 'TamperedNotification', $stored));
+
+        $this->writeSettledClass('AddedLater.php', 'AddedLater');
+
+        $collector = new RenamedClassesDataCollector();
+
+        $this->makeMapWith($collector)->register('main-walk-test', $resolver, ['Notification']);
+
+        $this->assertSame(
+            ['App\\Notifications\\OrderShipped' => 'App\\Notifications\\OrderShippedNotification'],
+            $collector->getOldToNewClasses(),
+        );
+    }
+
     public function test_a_cache_restored_into_another_checkout_is_replayed_there(): void
     {
         // A CI runner restores the cache directory another runner wrote: the same project at
@@ -772,6 +869,23 @@ final class SuffixRenameMapTest extends AbstractLazyTestCase
         }
 
         self::fail('no per-file declarations entry was written');
+    }
+
+    /**
+     * Rector starts a worker as `<script> worker ...`.
+     *
+     * @param  callable(): void  $callback
+     */
+    private function asParallelWorker(callable $callback): void
+    {
+        $originalArgv = $_SERVER['argv'] ?? null;
+        $_SERVER['argv'] = ['vendor/bin/rector', 'worker', '--port', '12345', '--identifier', 'abc'];
+
+        try {
+            $callback();
+        } finally {
+            $_SERVER['argv'] = $originalArgv;
+        }
     }
 
     private function makeMap(): SuffixRenameMap

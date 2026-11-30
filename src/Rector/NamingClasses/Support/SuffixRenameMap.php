@@ -267,7 +267,18 @@ final class SuffixRenameMap implements ResettableInterface
             return $this->declarationsDigests[$digestKey];
         }
 
-        $this->declarationIndex()->load($this->scanCacheKeys->declarationCacheKeyFor($paths));
+        $declarationCacheKey = $this->scanCacheKeys->declarationCacheKeyFor($paths);
+        $mainProcessDigests = new MainProcessDigests($this->scanCacheKeys->isParallelWorker());
+
+        // A parallel worker takes the digest the main process worked out for this run rather
+        // than walking the corpus again to reach the same one.
+        $publishedDigest = $mainProcessDigests->find($declarationCacheKey);
+
+        if ($publishedDigest !== null) {
+            return $this->declarationsDigests[$digestKey] = $publishedDigest;
+        }
+
+        $this->declarationIndex()->load($declarationCacheKey);
 
         $filePaths = [];
 
@@ -283,7 +294,11 @@ final class SuffixRenameMap implements ResettableInterface
 
         $this->declarationIndex()->store($this->corpusFiles->in($paths));
 
-        return $this->declarationsDigests[$digestKey] = $this->declarationIndex()->declarationsDigestOf($filePaths);
+        $digest = $this->declarationIndex()->declarationsDigestOf($filePaths);
+
+        $mainProcessDigests->publish($declarationCacheKey, $digest);
+
+        return $this->declarationsDigests[$digestKey] = $digest;
     }
 
     /**
@@ -298,6 +313,10 @@ final class SuffixRenameMap implements ResettableInterface
     {
         $candidates = [];
         $declaredFqcns = [];
+
+        // Usually loaded already by the digest walk. A worker that took the main process's
+        // digest skipped that walk, and still wants the stored entries if it misses here.
+        $this->declarationIndex()->load($this->scanCacheKeys->declarationCacheKeyFor($paths));
 
         foreach ($this->corpusFiles->in($paths) as $filePath) {
             // A file the consumer skipped is never processed, so its declaration would

@@ -110,6 +110,16 @@ final readonly class ScanCacheKeys
             return false;
         }
 
-        return ($argv[1] ?? null) !== 'worker';
+        return ! $this->isParallelWorker();
+    }
+
+    /**
+     * Whether this process is one of Rector's parallel workers rather than the main process.
+     */
+    public function isParallelWorker(): bool
+    {
+        $argv = $_SERVER['argv'] ?? [];
+
+        return is_array($argv) && ($argv[1] ?? null) === 'worker';
     }
 }
