@@ -1,8 +1,14 @@
 # Dependencies
 /vendor
+/node_modules
 auth.json
 # Library package — consumers resolve their own deps; don't pin a lock
 composer.lock
+
+# Logs
+npm-debug.log
+yarn-error.log
+storage/logs
 
 # Caches
 .cache
@@ -17,6 +23,10 @@ _ide_helper_models.php
 /.idea
 /.fleet
 /.vscode
+/.cursor
+
+# Claude Code
+.claude/scheduled_tasks.lock
 
 # Misc
 phpstan.neon

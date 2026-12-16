@@ -1,51 +1,31 @@
 <?php declare(strict_types=1);
 
-use Rector\Caching\ValueObject\Storage\FileCacheStorage;
-use Rector\CodeQuality\Rector\ClassMethod\InlineArrayReturnAssignRector;
-use Rector\Config\RectorConfig;
+use Pest\Rector\Set\PestSetList;
 use Rector\DeadCode\Rector\Class_\RemoveRefactorDuplicatedNodeInstanceCheckRector;
-use Rector\DeadCode\Rector\ClassMethod\RemoveUselessParamTagRector;
-use Rector\DeadCode\Rector\ClassMethod\RemoveUselessReturnTagRector;
-use Rector\Php81\Rector\FuncCall\NullToStrictStringFuncCallArgRector;
-use Rector\Privatization\Rector\ClassMethod\PrivatizeFinalClassMethodRector;
-use Rector\TypeDeclaration\Rector\ArrowFunction\AddArrowFunctionReturnTypeRector;
+use Rector\Php84\Rector\Foreach_\ForeachToArrayAllRector;
+use Rector\Php84\Rector\Foreach_\ForeachToArrayAnyRector;
+use Rector\Php84\Rector\Foreach_\ForeachToArrayFindRector;
 use Rector\TypeDeclarationDocblocks\Rector\Class_\AddParamTypeToRefactorMethodRector;
+use SanderMuller\RectorPreset\Preset;
 
-return RectorConfig::configure()
-    ->withCache(
-        cacheDirectory: './.cache/rector',
-        cacheClass: FileCacheStorage::class,
-        containerCacheDirectory: './.cache/rectorContainer',
-    )
-    ->withPaths([
-        __DIR__ . '/src',
-        __DIR__ . '/tests',
-    ])
+// sandermuller/rector-preset configures paths, cache, sets and skips. Add only your
+// own rules and skips. withPaths() and withCache() replace the preset's values;
+// turn a prepared set off with a preset parameter. See
+// vendor/sandermuller/rector-preset/README.md.
+return Preset::package(
+    // Testbench installs Carbon, but this package does not require it, so src/ cannot use it.
+    carbon: false,
+    // The tests are PHPUnit classes that Pest only runs, so they keep their assertions.
+    withoutSets: [PestSetList::CODING_STYLE],
+)
     ->withSkip([
-        AddArrowFunctionReturnTypeRector::class,
         AddParamTypeToRefactorMethodRector::class,
-        InlineArrayReturnAssignRector::class,
-        NullToStrictStringFuncCallArgRector::class,
-        PrivatizeFinalClassMethodRector::class,
         RemoveRefactorDuplicatedNodeInstanceCheckRector::class,
-        RemoveUselessParamTagRector::class,
-        RemoveUselessReturnTagRector::class,
+        // The rules run on every AST node, and a closure call per element costs about twice
+        // as much as the loop it replaces.
+        ForeachToArrayAllRector::class,
+        ForeachToArrayAnyRector::class,
+        ForeachToArrayFindRector::class,
     ])
-    ->withPreparedSets(
-        deadCode: true,
-        codeQuality: true,
-        codingStyle: true,
-        typeDeclarations: true,
-        typeDeclarationDocblocks: true,
-        privatization: true,
-        instanceOf: true,
-        earlyReturn: true,
-        rectorPreset: true,
-        phpunitCodeQuality: true,
-    )
-    ->withAttributesSets()
-    ->withImportNames()
     ->withEditorUrl('phpstorm://open?file=%file%&line=%line%')
-    ->withParallel(300, 15, 15)
-    ->withMemoryLimit('3G')
-    ->withPhpSets(php83: true);
+    ->withPhpSets(php84: true);

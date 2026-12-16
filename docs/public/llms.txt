@@ -21,7 +21,7 @@ Key properties an agent should know before using it:
 ## Docs
 
 - [Why hihaho/rector-rules?](https://hihaho.github.io/rector-rules/why-rector-rules): what the rules rewrite, the five refusals that shape every rule, and when phpstan-rules, rector-laravel or Pint is the right tool instead
-- [Installation](https://hihaho.github.io/rector-rules/installation): requirements (PHP 8.3+, Rector 2.6+, Laravel 12/13), enabling `ALL` or individual sets, and the `withPaths()` requirement for the location-gated sets
+- [Installation](https://hihaho.github.io/rector-rules/installation): requirements (PHP 8.4+, Rector 2.6+, Laravel 12/13), enabling `ALL` or individual sets, and the `withPaths()` requirement for the location-gated sets
 - [Getting started](https://hihaho.github.io/rector-rules/getting-started): dry run, reading the diff output, exit code 2 on pending changes, and the `PAO_DISABLE=1` workaround
 - [Code quality](https://hihaho.github.io/rector-rules/code-quality): 5 rules covering nullsafe removal, native and first-party flag naming, `config()->set()`, default-argument dropping; plus `cascade_*`, `exclude_calls` and `first_party_namespaces`
 - [Eloquent](https://hihaho.github.io/rector-rules/eloquent): 4 rules covering `#[CollectedBy]` and `#[ObservedBy]` conversions (the former gated to `final` on Laravel 12), nested eager loading, relation names as class constants

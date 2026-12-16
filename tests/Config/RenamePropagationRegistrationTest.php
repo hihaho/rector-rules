@@ -99,7 +99,7 @@ final class RenamePropagationRegistrationTest extends AbstractLazyTestCase
         $suffixRenameMap = new SuffixRenameMap(new RenamedClassesDataCollector(), $this->make(Skipper::class));
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage(RenameClassRector::class . ' is not registered');
+        $this->expectExceptionMessageIsOrContains(RenameClassRector::class . ' is not registered');
 
         $suffixRenameMap->assertReferenceRewritingIsRegistered(AddNotificationSuffixRector::class);
     }

@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use JsonException;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
@@ -323,7 +324,7 @@ CODE_SAMPLE,
         return $filePath === $manifestFile || str_ends_with($filePath, '/' . $manifestFile);
     }
 
-    private function valueMatches(Node $value, string $expected): bool
+    private function valueMatches(Expr $value, string $expected): bool
     {
         if (! $value instanceof ConstFetch) {
             return false;
