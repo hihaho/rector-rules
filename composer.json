@@ -46,7 +46,8 @@
     "require": {
         "php": "^8.3",
         "rector/rector": "^2.6.0",
-        "symplify/rule-doc-generator-contracts": "^11.2"
+        "symplify/rule-doc-generator-contracts": "^11.2",
+        "webmozart/assert": "^1.11||^2.0"
     },
     "require-dev": {
         "laravel/boost": "^2.4",
