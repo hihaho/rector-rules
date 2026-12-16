@@ -2,6 +2,14 @@
 
 All notable changes to `hihaho/rector-rules` will be documented in this file.
 
+## 1.7.3 - 2026-12-16
+
+### Fixed
+
+- Fixed `Class "Webmozart\Assert\Assert" not found` in projects without `driftingly/rector-laravel`. The package now requires `webmozart/assert` itself (#44).
+
+**Full Changelog**: https://github.com/hihaho/rector-rules/compare/1.7.2...1.7.3
+
 ## 1.7.2 - 2026-11-30
 
 ### Changed
