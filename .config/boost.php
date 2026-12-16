@@ -16,6 +16,7 @@ use SanderMuller\BoostCore\Skills\Remote\RemoteSkillSource;
  */
 return BoostConfig::configure()
     ->withTags([
+        'voice',
         Tag::Github,
         Tag::Laravel,
         Tag::Php,
@@ -30,7 +31,6 @@ return BoostConfig::configure()
     ->withAllowedVendors([
         'sandermuller/boost-core',
         'sandermuller/boost-skills',
-        'sandermuller/package-boost-laravel',
         'sandermuller/package-boost-php',
     ])
     // Fills the boost-skills conventions tokens so vendor skills render this
@@ -64,11 +64,13 @@ return BoostConfig::configure()
             ],
         ],
     ])
-    // Pull rector-developer from peterfox/agent-skills (non-Composer upstream)
-    // through the boost pipeline. Pinned to a commit SHA for reproducible
-    // syncs (peterfox ships no release tags; a moving ref like `latest`/`main`
-    // re-resolves every 24h and can drift silently). Bump the SHA to update.
+    // Skills from GitHub repositories that are not on Composer. Each one is pinned to a
+    // commit SHA, because neither repository ships release tags and a moving ref such as
+    // `main` re-resolves every 24h and can drift silently. Bump the SHA to update.
     ->withRemoteSkills([
+        RemoteSkillSource::githubPath('cloudflare/security-audit-skill', 'c1c8a8c1471069fb0e188eeaff69b8e8db6564a8', [
+            'security-audit' => 'skills/security-audit',
+        ]),
         RemoteSkillSource::githubPath('peterfox/agent-skills', 'e21f480242870c71db1f820a60e18468e51d1666', [
             'rector-developer' => 'rector-developer',
         ]),
