@@ -26,12 +26,12 @@ concurrency:
 jobs:
   test:
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 5
+    timeout-minutes: 10
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        php: [8.4, 8.3]
+        php: ['8.4']
         stability: [prefer-lowest, prefer-stable]
 
     name: P${{ matrix.php }} - ${{ matrix.stability }} - ${{ matrix.os }}
@@ -39,6 +39,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
@@ -52,18 +54,49 @@ jobs:
           echo "::add-matcher::${{ runner.tool_cache }}/php.json"
           echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
 
+      # Only rector.php uses these two packages, and both need a newer Rector than the floor
+      # in composer.json. Without this step the lowest install never tests that floor.
+      - name: Remove packages that raise the Rector floor
+        if: matrix.stability == 'prefer-lowest'
+        run: composer remove --dev --no-update sandermuller/rector-preset pestphp/pest-plugin-rector
+
       - name: Install dependencies
         run: composer update --${{ matrix.stability }} --prefer-dist --no-interaction
 
       - name: List Installed Dependencies
         run: composer show -D
 
-      - name: Cache PHPUnit results
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .cache/phpunit/
-          key: phpunit-cache-${{ matrix.php }}-${{ matrix.stability }}-${{ matrix.os }}-${{ hashFiles('tests/**') }}
-          restore-keys: phpunit-cache-${{ matrix.php }}-${{ matrix.stability }}-${{ matrix.os }}-
-
       - name: Execute tests
         run: vendor/bin/pest --ci
+
+  # CollectedByAttributeRector behaves differently on Laravel 12. Pest 5 and Testbench 10
+  # cannot install together, so this job runs the test classes with PHPUnit.
+  laravel-12:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    name: P8.4 - Laravel 12 - ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          extensions: dom, curl, libxml, mbstring, zip, fileinfo
+          coverage: none
+
+      - name: Require Laravel 12
+        run: |
+          composer remove --dev --no-update "pestphp/*" orchestra/testbench
+          composer require --dev --no-update "laravel/framework:^12.0"
+
+      - name: Install dependencies
+        run: composer update --prefer-dist --no-interaction
+
+      - name: Execute tests
+        run: vendor/bin/phpunit

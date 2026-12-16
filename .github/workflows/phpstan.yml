@@ -1,4 +1,4 @@
-name: PHPStan
+name: phpstan
 
 permissions:
   contents: read
@@ -9,17 +9,21 @@ on:
       - '**.php'
       - 'phpstan.neon.dist'
       - 'phpstan-baseline.neon'
-      - '.github/workflows/phpstan.yml'
       - 'composer.json'
       - 'composer.lock'
+      - '.github/workflows/phpstan.yml'
   pull_request:
     paths:
       - '**.php'
       - 'phpstan.neon.dist'
       - 'phpstan-baseline.neon'
-      - '.github/workflows/phpstan.yml'
       - 'composer.json'
       - 'composer.lock'
+      - '.github/workflows/phpstan.yml'
+
+concurrency:
+  group: phpstan-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   phpstan:
@@ -28,6 +32,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
@@ -38,48 +44,32 @@ jobs:
       - name: Install composer dependencies
         uses: ramsey/composer-install@26d8a556604053a9612623447203a691f406fbe6 # v4 (4.0.0)
 
-      # Split restore/save rather than actions/cache, for two reasons.
-      #
-      # 1. actions/cache never overwrites an existing key. Keyed on composer.lock and
-      #    the config, the entry was written once and from then on every run logged
-      #    "Cache hit occurred on the primary key ..., not saving cache" — so the
-      #    result cache froze at whatever that first run produced and the re-analysed
-      #    set grew with every commit after it. Keying the save on the commit makes
-      #    each save a fresh entry.
-      # 2. Only `main` saves. A cache written on a pull_request run lands in that PR's
-      #    refs/pull/<n>/merge scope, which no other PR and not `main` can read, so
-      #    saving there stores a copy nothing else can restore. Pushes to a topic
-      #    branch are skipped for the same reason; they restore from `main` instead.
-      #
-      # composer.lock is deliberately not in the key. PHPStan's result cache tracks
-      # the lock itself and invalidates per package, which is strictly more precise
-      # than a key that discards the whole cache on any lock change. The commit SHA
-      # already rotates whenever the lock or the config changes.
-      - name: Restore PHPStan result cache
+      # The key carries the commit SHA because actions/cache never overwrites a key:
+      # without it, the first save is restored forever. Only a push to main saves,
+      # because a pull_request cache is visible to that pull request only.
+      # cache-prune.yml deletes superseded entries.
+      # cache/nette.configurator is left out: PHPStan keys the compiled container on
+      # the whole environment, and GITHUB_RUN_ID changes every run.
+      - name: Restore PHPStan cache
+        id: phpstan_cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          # Only the reusable parts of tmpDir, not all of `.cache/phpstan/`.
-          # `cache/nette.configurator` holds the compiled DI container, and
-          # Configurator::loadContainer() builds its key from $staticParameters —
-          # which includes the runner's whole environment, with a denylist that does
-          # not cover GITHUB_SHA or GITHUB_RUN_ID. It can therefore never hit on CI,
-          # and under the commit-keyed save below it would instead accumulate one
-          # dead ~770 KB container per push to `main`.
           path: |
             .cache/phpstan/resultCache.php
             .cache/phpstan/cache/PHPStan
-          key: phpstan-result-cache-${{ runner.os }}-${{ github.sha }}
+          key: phpstan-result-cache-${{ hashFiles('composer.lock', 'phpstan.neon.dist', 'phpstan-baseline.neon') }}-${{ github.sha }}
           restore-keys: |
-            phpstan-result-cache-${{ runner.os }}-
+            phpstan-result-cache-${{ hashFiles('composer.lock', 'phpstan.neon.dist', 'phpstan-baseline.neon') }}-
+            phpstan-result-cache-
 
       - name: Run PHPStan
-        run: ./vendor/bin/phpstan --error-format=github --no-interaction
+        run: ./vendor/bin/phpstan --error-format=github --no-interaction --memory-limit=2G
 
-      - name: Save PHPStan result cache
-        if: github.ref == 'refs/heads/main'
+      - name: Save PHPStan cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.phpstan_cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             .cache/phpstan/resultCache.php
             .cache/phpstan/cache/PHPStan
-          key: phpstan-result-cache-${{ runner.os }}-${{ github.sha }}
+          key: phpstan-result-cache-${{ hashFiles('composer.lock', 'phpstan.neon.dist', 'phpstan-baseline.neon') }}-${{ github.sha }}
