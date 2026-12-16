@@ -18,5 +18,5 @@ use Illuminate\Support\Facades\Route;
 Route::scopeBindings(true)
     ->prefix('admin')
     ->group(function (): void {
-    Route::get('dashboard', fn () => 'dashboard');
-});
+%wRoute::get('dashboard', fn () => 'dashboard');
+%w});

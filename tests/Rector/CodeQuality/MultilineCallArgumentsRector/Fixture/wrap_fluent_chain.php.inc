@@ -27,11 +27,10 @@ function run(Builder $query, string $status): Builder
         ->where("status", "=", $status)
         ->orderBy("id")
         ->select(
-        
-        "id",
-        "status",
-        "total"
-    )
+%w"id",
+%w"status",
+%w"total"
+%w)
         ->limit(5);
 }
 
