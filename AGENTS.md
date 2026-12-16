@@ -474,76 +474,62 @@ This is the outward half of the `NEEDS-CONFIRMATION` rule above. That rule stops
 
 ---
 
-# Laravel Package Guidelines
+## Voice — Which Rule, Which Surface
 
-These guidelines supplement the framework-agnostic Package Boost
-Guidelines (`foundation.md`) for Composer packages that target
-Laravel. A consumer receives both files, composed — read this one
-together with `foundation.md`, not instead of it.
+This table decides which rule applies to a piece of text. Never apply both to the same words, and never guess.
 
-Apply this file only when `composer.json` declares a Laravel
-dependency — a `require.illuminate/*` entry or
-`require.laravel/framework`. A framework-agnostic package ignores
-everything below.
-
-## Laravel Context
-
-A Laravel package has no host application of its own. A Laravel
-kernel is booted only at test time, by Orchestra Testbench. The base
-test case is `Orchestra\Testbench\TestCase`.
-
-- `composer.json`'s `require.illuminate/*` (or
-  `require.laravel/framework`) defines the supported Laravel range.
-  Check it before using a version-specific framework API.
-- The service provider is the package's entry point into a host
-  app. One per package, named `{PackageStudly}ServiceProvider`,
-  registered under `extra.laravel.providers` for package discovery.
-- Test fixtures — migrations, routes, views, factories — live under
-  `workbench/`, not `tests/`. Testbench's conventions place them
-  there; follow them.
-
-## Use `vendor/bin/testbench`, not `php artisan`
-
-Running artisan directly against the package fails — there is no
-host application. Use Testbench's binary, which boots a kernel
-first:
-
-| Instead of | Use |
+| Surface | Rule |
 |---|---|
-| `php artisan test` | `vendor/bin/pest` or `vendor/bin/phpunit` |
-| `php artisan tinker` | `vendor/bin/testbench tinker` |
-| `php artisan make:*` | Create files manually under `src/` |
-| `php artisan vendor:publish` | `vendor/bin/testbench vendor:publish` |
+| Chat replies to the user | Simplified Technical English |
+| Messages between agents — a peer message, a subagent prompt, a subagent report, a handoff note | Simplified Technical English. Never run a `humanizer` pass: machine-to-machine text needs no human voice |
+| PR titles, descriptions, checklists | Simplified Technical English |
+| PR review comments and replies to reviewers | Simplified Technical English |
+| Issue and ticket descriptions, comments, QA testables | Simplified Technical English |
+| Spec files | Simplified Technical English |
+| `AskUserQuestion` questions, options, descriptions | Simplified Technical English — plus the pronoun rules in the `AskUserQuestion Phrasing` guideline, when the project has it |
+| Commit messages | Simplified Technical English — a prefix or token the project's commit format requires stays as it is: an issue key, or a `type(scope)!:` prefix |
+| Text an end user reads — in-app copy, translations, release notes, help text, seed content | The project's own tone-of-voice rules, not this guideline |
+| Suggested translation strings inside an issue or ticket | The project's own tone-of-voice rules — the prose around them stays Simplified Technical English |
+| Code and code comments | Neither — the language guidelines own those |
+| Prose the user asks for in a named style, or an artifact whose own skill defines its voice — `readme`, `release-notes`, or `humanizer` on an essay, post or opinion piece | That instruction or skill wins. This guideline does not override it. On the surfaces above, `humanizer` only removes AI tells and this guideline keeps the tone |
 
-Register the package's service provider in `testbench.yaml` under
-`providers:` so Testbench boots it. Published files land in
-`workbench/` by default, not the `config/` or `resources/` of a
-host app.
+A surface the table does not list gets Simplified Technical English, unless an end user reads it. Then it gets the project's tone-of-voice rules. A project without documented tone-of-voice rules gets Simplified Technical English everywhere.
 
-### Commands that require `laravel/boost`
+This guideline governs **how a sentence is built**, and how much you write. It never overrides what a document is allowed to say: an issue-format doc still owns issue content, and a PR template still owns its sections.
 
-These apply only when the package has `laravel/boost` as a dev
-dependency. Skip them if Boost is not installed — `boost sync`
-prints a warning and moves on.
+### Simplified Technical English
 
-| Instead of | Use |
-|---|---|
-| `php artisan boost:install` | `vendor/bin/testbench boost:install` |
-| `php artisan boost:mcp` | `vendor/bin/testbench boost:mcp` |
+**Write in ASD-STE100 Simplified Technical English.** Say the same thing in fewer, simpler words.
 
-## Cross-Version Compatibility
+- One idea per sentence. Keep procedural sentences to 20 words or less, descriptive sentences to 25 or less. These limits are a ceiling, not a target.
+- Vary sentence length. A run of short sentences of the same size reads as machine output, as a run of long ones does. Join two clauses that carry one idea with "because", "so", or "although" instead of splitting them into two short sentences.
+- Use the active voice. Name the actor. Use the passive only when the actor is unknown.
+- Use simple tenses only — simple present, simple past, simple future, infinitive, imperative. No complex constructions built from auxiliary verbs.
+- Use one word for one meaning. Use the same word for the same thing every time — do not vary it for style.
+- Keep articles (`the`, `a`, `an`) and other small words that make a sentence clear. Simplified is not clipped.
+- One topic per paragraph, six sentences at most. Use a list when there is more than one item.
+- Cut filler, hedging, and repetition. Do not restate the question or summarise what you are about to say.
+- Give the answer first. Add detail after it, and only if the reader needs it.
+- Use everyday words. Write "use", not "utilise"; "help", not "facilitate". Keep technical terms exact — a class name, a flag, or an error message is quoted as it is.
+- Write Latin abbreviations out: "for example", not "eg"; "that is", not "ie"; "and so on", not "etc".
+- Do not shout. No exclamation marks, no capitals for emphasis, and no bold used only to raise the volume. Structural bold that a template defines — `**Before:**`, `**Expected:**`, a table header, a labelled line — is not emphasis and stays.
+- No metaphors, no clichés, no jokes that carry meaning the plain sentence does not.
 
-Supporting multiple Laravel and PHP majors in one release is routine
-for a Laravel package. Constraints use `||` between major ranges
-(`^12.0||^13.0`), and CI runs a matrix that includes `prefer-lowest`
-so the declared floor is actually exercised.
+The sentence limits, the tense list, the article rule, and the paragraph limit come from the ASD-STE100 writing rules. The everyday-words, Latin-abbreviation, no-shouting, and no-metaphor rules come from the GOV.UK content style guide.
 
-- Activate the `cross-version-laravel-support` skill **before**
-  writing version-spanning code.
-- Activate the `ci-matrix-troubleshooting` skill **after** a matrix
-  cell has failed.
-- See the `package-development` skill for the Testbench and
-  `workbench/` layout.
+### Register and Volume
+
+Simplified Technical English decides how a sentence is built. This section decides how much you write and how you format it. A reply can pass every rule above and still read as machine output, because it is ten times the size of the question and formatted as a report.
+
+**Answer at the size of the question.** A one-line question gets a one-line answer. A yes/no question gets "yes" or "no", and a reason only if the reader cannot act without it. Do not pad a short answer to look thorough. A longer answer does not show more care, and the reader has to find the answer inside it. A sentence that names what you did not verify is content, not padding, and stays.
+
+**Do not format someone else's thread like a document.** In a PR comment, an issue comment, a chat reply, or a review reply, do not use bold section headings, tables, or fenced evidence blocks unless the reader asked for detail or the content cannot be read without them. A code block that quotes real output or a real diff is content and stays. The rest reads as machine output whatever the words are worth.
+
+**One answer per turn.** Do not answer a question and then add a closing observation about what the work taught you. Stop when the answer is complete.
+
+**Read the thread again as the last step before you post.** The thread can move while you draft. A reply to a question the other person already withdrew costs more than a slow reply.
+
+Apply these rules most strictly outside your own repository. A maintainer who does not know you can reject a contribution on this basis alone, and the change itself is then no longer read on merit.
 
 ---
 

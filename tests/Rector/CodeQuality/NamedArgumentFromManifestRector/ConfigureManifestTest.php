@@ -45,7 +45,7 @@ final class ConfigureManifestTest extends AbstractLazyTestCase
         $rule = new NamedArgumentFromManifestRector();
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage($this->manifest);
+        $this->expectExceptionMessageIsOrContains($this->manifest);
 
         $rule->configure([NamedArgumentFromManifestRector::MANIFEST => $this->manifest]);
     }
@@ -57,7 +57,7 @@ final class ConfigureManifestTest extends AbstractLazyTestCase
         $rule = new NamedArgumentFromManifestRector();
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('must be a JSON array of records');
+        $this->expectExceptionMessageIsOrContains('must be a JSON array of records');
 
         $rule->configure([NamedArgumentFromManifestRector::MANIFEST => $this->manifest]);
     }

@@ -279,7 +279,7 @@ final class SuffixRenameMapTest extends AbstractLazyTestCase
 
         try {
             $this->expectException(InvalidArgumentException::class);
-            $this->expectExceptionMessage('contains none of the destination substrings it declared');
+            $this->expectExceptionMessageIsOrContains('contains none of the destination substrings it declared');
 
             $this->makeMap()->register(
                 'undeclared-destination-test',

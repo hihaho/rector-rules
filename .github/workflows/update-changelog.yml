@@ -1,4 +1,4 @@
-name: "Update Changelog"
+name: update-changelog
 
 on:
   release:
@@ -17,16 +17,15 @@ jobs:
         with:
           ref: ${{ github.event.release.target_commitish }}
 
-      # Prepend the release body with a plain script. The Docker-based changelog action
-      # runs on a floating PHP image that lost ext-mbstring and no longer starts.
-      # The body is read through `env:` rather than interpolated into the script, so
-      # its contents can never be executed.
+      # Inserts the entry as text. stefanzweifel/changelog-updater-action
+      # rendered the whole file again, which added a blank line to every
+      # older code block on each release.
       - name: Update Changelog
         env:
-          RELEASE_BODY: ${{ github.event.release.body }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           RELEASE_DATE: ${{ github.event.release.published_at }}
-        run: python3 .github/scripts/prepend-changelog.py "$RELEASE_TAG" "${RELEASE_DATE:0:10}"
+          RELEASE_BODY: ${{ github.event.release.body }}
+        run: .github/scripts/prepend-changelog.sh
 
       - name: Commit updated CHANGELOG
         uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6 # v7.3.1

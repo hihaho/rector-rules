@@ -1,10 +1,20 @@
-name: Pint check
+name: pint-check
 
 on:
   pull_request:
     paths:
       - '**.php'
       - 'pint.json'
+      - 'composer.lock'
+      - '.github/workflows/pint-check.yml'
+  # A push to main saves the cache that pull requests restore.
+  push:
+    branches:
+      - main
+    paths:
+      - '**.php'
+      - 'pint.json'
+      - 'composer.lock'
       - '.github/workflows/pint-check.yml'
 
 permissions:
@@ -22,6 +32,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
@@ -32,12 +44,26 @@ jobs:
       - name: Install composer dependencies
         uses: ramsey/composer-install@26d8a556604053a9612623447203a691f406fbe6 # v4 (4.0.0)
 
-      - name: Cache Pint results
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # The key carries the commit SHA because actions/cache never overwrites a key:
+      # without it, the first save is restored forever. Only a push to main saves,
+      # because a pull_request cache is visible to that pull request only.
+      # cache-prune.yml deletes superseded entries.
+      - name: Restore Pint cache
+        id: pint_cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/pint/
-          key: pint-cache-${{ hashFiles('pint.json') }}
-          restore-keys: pint-cache-
+          key: pint-cache-${{ hashFiles('composer.lock', 'pint.json') }}-${{ github.sha }}
+          restore-keys: |
+            pint-cache-${{ hashFiles('composer.lock', 'pint.json') }}-
+            pint-cache-
 
       - name: Run Pint (test)
         run: vendor/bin/pint --test
+
+      - name: Save Pint cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.pint_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/pint/
+          key: pint-cache-${{ hashFiles('composer.lock', 'pint.json') }}-${{ github.sha }}

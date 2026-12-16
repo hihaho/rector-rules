@@ -4,7 +4,7 @@
 [![GitHub Tests Action Status](https://img.shields.io/github/actions/workflow/status/hihaho/rector-rules/run-tests.yml?branch=main&label=tests&style=flat-square)](https://github.com/hihaho/rector-rules/actions/workflows/run-tests.yml)
 [![GitHub PHPStan Action Status](https://img.shields.io/github/actions/workflow/status/hihaho/rector-rules/phpstan.yml?branch=main&label=phpstan&style=flat-square)](https://github.com/hihaho/rector-rules/actions/workflows/phpstan.yml)
 [![Total Downloads](https://img.shields.io/packagist/dt/hihaho/rector-rules.svg?style=flat-square)](https://packagist.org/packages/hihaho/rector-rules)
-[![License](https://img.shields.io/github/license/hihaho/rector-rules.svg?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/packagist/l/hihaho/rector-rules.svg?style=flat-square)](LICENSE)
 
 Laravel conventions slip in ways a linter can only report: a table string where a model
 class belongs, a relation referenced as a magic string. The comment lands in review, and
@@ -23,7 +23,7 @@ rules do the rewrite instead, enforcing the
 composer require hihaho/rector-rules --dev
 ```
 
-Requires PHP `^8.3` and Rector `^2.6`, and is tested against Laravel 12 and 13.
+Requires PHP `^8.4` and Rector `^2.6`, and is tested against Laravel 12 and 13.
 
 ## Usage
 

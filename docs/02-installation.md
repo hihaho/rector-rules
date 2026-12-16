@@ -8,7 +8,7 @@ composer require hihaho/rector-rules --dev
 
 | | |
 |---|---|
-| PHP | `^8.3` |
+| PHP | `^8.4` |
 | Rector | `^2.6` |
 | Laravel | Tested against 12 and 13. The rules match against `Illuminate\…` classes, so they need a Laravel app to act on |
 
