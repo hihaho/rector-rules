@@ -19,5 +19,5 @@ Route::middleware('web')
     ->prefix('admin')
     ->name('admin.')
     ->group(function (): void {
-    Route::get('dashboard', fn () => 'dashboard');
-});
+%wRoute::get('dashboard', fn () => 'dashboard');
+%w});

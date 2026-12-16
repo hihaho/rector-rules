@@ -21,5 +21,5 @@ $prefix = 'admin';
 
 Route::prefix($prefix)
     ->group(function (): void {
-    Route::get('dashboard', fn () => 'dashboard');
-});
+%wRoute::get('dashboard', fn () => 'dashboard');
+%w});
