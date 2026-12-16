@@ -4,8 +4,6 @@ All notable changes to `hihaho/rector-rules` will be documented in this file.
 
 ## 1.8.0 - 2026-12-16
 
-<!-- verified-sha: 2967c33f71904c0482a2b533b35291df6f407d22 -->
-
 ### Changed
 
 - Raised the minimum PHP version from 8.3 to 8.4 (#45). Composer keeps projects on PHP 8.3 at 1.7.3.
