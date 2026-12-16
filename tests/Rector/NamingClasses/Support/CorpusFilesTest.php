@@ -78,10 +78,19 @@ final class CorpusFilesTest extends AbstractLazyTestCase
         // may still be edited without its stat digest moving.
         $path = $this->writeFile('Alpha.php', 'Alpha');
 
-        $corpusFiles = new CorpusFiles();
-        $corpusFiles->in([$this->directory]);
+        // Try again when the clock reaches the next second before the check is done.
+        do {
+            $second = time();
 
-        $this->assertFalse($corpusFiles->isFileSettled($this->corpusPath($corpusFiles, $path)));
+            touch($path, $second);
+            clearstatcache(true, $path);
+
+            $corpusFiles = new CorpusFiles();
+            $corpusFiles->in([$this->directory]);
+            $isSettled = $corpusFiles->isFileSettled($this->corpusPath($corpusFiles, $path));
+        } while (time() !== $second);
+
+        $this->assertFalse($isSettled);
     }
 
     public function test_a_file_that_predates_this_second_is_settled(): void
