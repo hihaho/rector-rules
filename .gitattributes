@@ -8,6 +8,8 @@
 # Docs site — published to GitHub Pages, not needed in the dist archive
 docs/ export-ignore
 
+phpstan.php export-ignore
+
 # >>> package-boost (managed) >>>
 .agents/ export-ignore
 .ai/ export-ignore
