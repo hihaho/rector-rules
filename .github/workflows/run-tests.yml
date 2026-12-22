@@ -54,11 +54,13 @@ jobs:
           echo "::add-matcher::${{ runner.tool_cache }}/php.json"
           echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
 
-      # Only rector.php uses these two packages, and both need a newer Rector than the floor
-      # in composer.json. Without this step the lowest install never tests that floor.
+      # Only rector.php uses the first two packages, and both need a newer Rector than the
+      # floor in composer.json. Only phpstan.php uses the third. It needs PHPStan 2.4, which
+      # Rector at the floor does not support. Without this step the lowest install never
+      # tests that floor.
       - name: Remove packages that raise the Rector floor
         if: matrix.stability == 'prefer-lowest'
-        run: composer remove --dev --no-update sandermuller/rector-preset pestphp/pest-plugin-rector
+        run: composer remove --dev --no-update sandermuller/rector-preset pestphp/pest-plugin-rector sandermuller/phpstan-preset
 
       - name: Install dependencies
         run: composer update --${{ matrix.stability }} --prefer-dist --no-interaction
