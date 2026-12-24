@@ -1,7 +1,6 @@
 rules:
-  # These two push a commit, so git-auto-commit-action needs the credential that
+  # This one pushes a commit, so git-auto-commit-action needs the credential that
   # checkout stores.
   artipacked:
     ignore:
-      - auto-fix.yml
       - update-changelog.yml

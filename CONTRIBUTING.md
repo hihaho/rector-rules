@@ -17,7 +17,7 @@ composer test       # Pest suite
 composer qa         # Pint + Rector + PHPStan + tests (what CI runs)
 ```
 
-Run `composer qa` before opening a PR. The auto-fix CI workflow will run Pint and Rector on your branch, but running locally is faster.
+Run `composer qa` before opening a PR. CI fails when Pint or Rector wants to change a file. It does not commit the fix for you.
 
 ## Writing a fixture
 
