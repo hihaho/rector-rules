@@ -231,21 +231,19 @@ feature alias exists in the floor. The `PhpVersion::PHP_*` values are long-stabl
 
 ## Test-double `Source/` classes must be Rector-clean
 
-`rector.php` processes `tests/`, and a CI **Auto-fix** workflow runs
-`vendor/bin/rector process` on every push to `main` and commits the result as
-`chore: auto-fix` directly on the branch.
+`rector.php` processes `tests/`, and the `rector-check` workflow fails when Rector
+wants to change a file.
 
 So a reflection test double — a `tests/.../Source/*.php` class whose method
-signatures exist only so a rule can resolve parameter names — gets mangled on
-push: the deadcode set strips "unused" parameters
+signatures exist only so a rule can resolve parameter names — fails that check,
+and `composer qa` mangles it: the deadcode set strips "unused" parameters
 (`RemoveUnusedPublicMethodParameterRector`) and deletes empty-body methods
 (`RemoveEmptyClassMethodRector`), breaking the fixtures that depend on those
 signatures.
 
 Give every `Source` method a body that genuinely uses all its parameters, and
 avoid empty bodies. Confirm `vendor/bin/rector process --dry-run` reports
-**0 changes before pushing** — otherwise the auto-fix bot rewrites the double
-on push and reds the test legs.
+**0 changes before pushing**.
 
 ---
 
