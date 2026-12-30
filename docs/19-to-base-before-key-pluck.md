@@ -24,6 +24,9 @@ with 20,000 rows on SQLite, that took 2 ms instead of 63 ms.
 
 - **Model events.** Each model that `pluck()` creates fires `retrieved`. After the change, a
   listener for that event no longer runs for these queries.
+- **PHPStan types.** phpstan-laravel knows that `pluck('id')` on an Eloquent query gives integers,
+  but types it as `mixed` after `toBase()`. Code that relies on the integer type can get new
+  PHPStan errors.
 - **`afterQuery()` callbacks.** `toBase()` drops the ones registered on the Eloquent builder.
   The rule skips a chain that calls `afterQuery()`, but it cannot see one added elsewhere, such
   as in a scope.
@@ -42,7 +45,8 @@ with 20,000 rows on SQLite, that took 2 ms instead of 63 ms.
   [Integer lists without bindings](17-where-in-to-where-integer-in-raw.md#how-it-knows-the-column-type).
 - The query must belong to a known model: an Eloquent builder or a relation with its generic
   type, or a static call on the model class. `pluck()` on a collection is left alone.
-- A builder that overrides `pluck()` or `toBase()` is skipped.
+- A builder that overrides `pluck()` or `toBase()` is skipped, and so is a model that uses one.
+  If a model overrides `newEloquentBuilder()`, the return type must name the builder class.
 
 For keys of a collection that is already loaded, see
 [Primary keys with modelKeys](18-pluck-to-model-keys.md). The two rules never match the same call.

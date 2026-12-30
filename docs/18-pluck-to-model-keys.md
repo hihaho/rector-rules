@@ -32,9 +32,10 @@ makes no difference.
 | `$articles->pluck('id')->all()` anywhere else | No |
 | `$query->pluck('id')->all()`, on a builder, a relation or a model class | No |
 
-A collection anywhere else is skipped because of the array keys. `pluck()` numbers its result from zero,
-while `modelKeys()` on a collection keeps the keys of that collection. After a `filter()`, one
-gives `[2, 3]` and the other `[1 => 2, 2 => 3]`, which is an object once it is JSON.
+A collection anywhere else is skipped because of the array keys. `pluck()` numbers its result
+from zero, while `modelKeys()` on a collection keeps the keys of that collection. After a
+`filter()`, one gives `[2, 3]` and the other `[1 => 2, 2 => 3]`, which is an object once it is
+JSON.
 
 A query is skipped because `modelKeys()` gains nothing there: it creates a model for every row,
 as `pluck()` does. [Plucking keys without models](19-to-base-before-key-pluck.md) covers queries.
@@ -46,7 +47,11 @@ as `pluck()` does. [Plucking keys without models](19-to-base-before-key-pluck.md
   `getQualifiedKeyName()` or `getKey()`.
 - The model must be known, through the generic type of the collection.
 - `pluck()` with a second argument is skipped.
-- A collection that overrides `pluck()` or `modelKeys()` is skipped.
+- A collection that overrides `pluck()` or `modelKeys()` is skipped, and so is a model that uses
+  one. If a model overrides `newCollection()`, the return type must name the collection class.
+
+phpstan-laravel can type the result of `modelKeys()` as `array<int, int|null>` where `pluck()`
+gave `array<int, int>`, so PHPStan may report new errors after the change.
 
 With `WhereInToWhereIntegerInRawRector` also registered and phpstan-laravel loaded, the
 `whereIn()` around a converted call can become `whereIntegerInRaw()` in the same run.

@@ -74,4 +74,4 @@ It finds the type in one of two places:
 - The column must be a plain name. A qualified column (`articles.id`), a JSON path and an
   `Expression` are skipped.
 - A builder that overrides the `where` method in question is skipped, because its version may
-  do more than the framework's.
+  do more than the framework's. So is a model that uses such a builder. If a model overrides `newEloquentBuilder()`, the return type must name the builder class.

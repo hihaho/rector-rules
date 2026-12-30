@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Hihaho\RectorRules\Rector\Eloquent;
 
+use Hihaho\RectorRules\Rector\Eloquent\Concerns\ReadsModelDeclaration;
 use Hihaho\RectorRules\Rector\Eloquent\Concerns\ResolvesColumnType;
 use Hihaho\RectorRules\Rector\Eloquent\Concerns\ResolvesModelKey;
 use Hihaho\RectorRules\Rector\Eloquent\Concerns\ResolvesQueriedModel;
@@ -34,6 +35,7 @@ use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
  */
 final class ToBaseBeforeKeyPluckRector extends AbstractRector
 {
+    use ReadsModelDeclaration;
     use ResolvesColumnType;
     use ResolvesModelKey;
     use ResolvesQueriedModel;
@@ -83,6 +85,10 @@ CODE_SAMPLE,
 
         $model = $this->resolveQueriedModel($receiver);
         if (! $model instanceof Type || ! $this->isKeyColumn($model, $column->value) || ! $this->isPlainIntegerKey($node, $model)) {
+            return null;
+        }
+
+        if (! $this->buildsFrameworkQuery($model, ['pluck', 'toBase'], [EloquentBuilder::class])) {
             return null;
         }
 

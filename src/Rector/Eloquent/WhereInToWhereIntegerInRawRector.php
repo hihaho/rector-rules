@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Hihaho\RectorRules\Rector\Eloquent;
 
+use Hihaho\RectorRules\Rector\Eloquent\Concerns\ReadsModelDeclaration;
 use Hihaho\RectorRules\Rector\Eloquent\Concerns\ResolvesColumnType;
 use Hihaho\RectorRules\Rector\Eloquent\Concerns\ResolvesQueriedModel;
 use Illuminate\Contracts\Support\Arrayable;
@@ -29,6 +30,7 @@ use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
  */
 final class WhereInToWhereIntegerInRawRector extends AbstractRector
 {
+    use ReadsModelDeclaration;
     use ResolvesColumnType;
     use ResolvesQueriedModel;
 
@@ -104,6 +106,10 @@ CODE_SAMPLE,
         $model = $this->resolveQueriedModel($receiver);
         $column = $this->findArgument($node->getArgs(), 'column', 0);
         if (! $model instanceof Type || ! $column instanceof Arg || ! $this->isIntegerColumn($node, $column->value, $model)) {
+            return null;
+        }
+
+        if (! $this->buildsFrameworkQuery($model, [$methodName], [QueryBuilder::class])) {
             return null;
         }
 

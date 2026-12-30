@@ -25,6 +25,11 @@ trait ResolvesModelKey
 {
     abstract protected function getType(Node $node): Type;
 
+    abstract private function resolveDefault(ClassReflection $model, string $property): mixed;
+
+    /** @return array<array-key, mixed>|null */
+    abstract private function resolveAttributeArguments(ClassReflection $model, string $attributeClass): ?array;
+
     private function isPrimaryKey(Type $model, Expr $column): bool
     {
         $columnNames = $this->getType($column)->getConstantStrings();
@@ -107,30 +112,11 @@ trait ResolvesModelKey
         return true;
     }
 
-    private function resolveDefault(ClassReflection $model, string $property): mixed
-    {
-        return $model->getNativeReflection()->getProperty($property)->getDefaultValue();
-    }
-
     /** Laravel 13's `#[Table(key: 'uuid')]` replaces the defaults of the key properties. */
     private function resolveTableArgument(ClassReflection $model, string $name, int $position): mixed
     {
         $arguments = $this->resolveAttributeArguments($model, Table::class);
 
         return $arguments[$name] ?? $arguments[$position] ?? null;
-    }
-
-    /** @return array<array-key, mixed>|null */
-    private function resolveAttributeArguments(ClassReflection $model, string $attributeClass): ?array
-    {
-        foreach ([$model, ...$model->getParents()] as $class) {
-            foreach ($class->getNativeReflection()->getAttributes() as $attribute) {
-                if ($attribute->getName() === $attributeClass) {
-                    return $attribute->getArguments();
-                }
-            }
-        }
-
-        return null;
     }
 }

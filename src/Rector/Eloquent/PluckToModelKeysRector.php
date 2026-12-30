@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Hihaho\RectorRules\Rector\Eloquent;
 
+use Hihaho\RectorRules\Rector\Eloquent\Concerns\ReadsModelDeclaration;
 use Hihaho\RectorRules\Rector\Eloquent\Concerns\ResolvesModelKey;
 use Hihaho\RectorRules\Rector\Eloquent\Concerns\ResolvesQueriedModel;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -30,6 +31,7 @@ use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
  */
 final class PluckToModelKeysRector extends AbstractRector
 {
+    use ReadsModelDeclaration;
     use ResolvesModelKey;
     use ResolvesQueriedModel;
 
@@ -209,6 +211,10 @@ CODE_SAMPLE,
 
         $model = $this->resolveCollectedModel($pluck->var, $ignoresKeys);
         if (! $model instanceof Type || ! $this->isPrimaryKey($model, $argument->value)) {
+            return null;
+        }
+
+        if (! $this->buildsFrameworkCollection($model, ['pluck', 'modelKeys'], [EloquentCollection::class])) {
             return null;
         }
 
