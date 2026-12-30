@@ -26,7 +26,7 @@ final class AddCommandSuffixRector extends AbstractAddSuffixRector
     public function getRuleDefinition(): RuleDefinition
     {
         return new RuleDefinition(
-            'Add "Command" suffix to classes extending Illuminate\Console\Command',
+            'Add "Command" suffix to classes extending ' . Command::class,
             [
                 new CodeSample(
                     <<<'CODE_SAMPLE'

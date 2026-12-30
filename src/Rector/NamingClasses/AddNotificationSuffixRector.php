@@ -26,7 +26,7 @@ final class AddNotificationSuffixRector extends AbstractAddSuffixRector
     public function getRuleDefinition(): RuleDefinition
     {
         return new RuleDefinition(
-            'Add "Notification" suffix to classes extending Illuminate\Notifications\Notification',
+            'Add "Notification" suffix to classes extending ' . Notification::class,
             [
                 new CodeSample(
                     <<<'CODE_SAMPLE'

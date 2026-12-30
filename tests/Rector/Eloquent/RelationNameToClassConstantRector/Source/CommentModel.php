@@ -19,7 +19,7 @@ final class CommentModel extends EloquentDouble
 
     public function replies(): string
     {
-        return $this->hasMany(CommentModel::class);
+        return $this->hasMany(self::class);
     }
 
     public function subject(): string

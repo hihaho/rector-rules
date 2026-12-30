@@ -26,7 +26,7 @@ final class AddMailSuffixRector extends AbstractAddSuffixRector
     public function getRuleDefinition(): RuleDefinition
     {
         return new RuleDefinition(
-            'Add "Mail" suffix to classes extending Illuminate\Mail\Mailable',
+            'Add "Mail" suffix to classes extending ' . Mailable::class,
             [
                 new CodeSample(
                     <<<'CODE_SAMPLE'
