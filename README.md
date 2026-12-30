@@ -75,6 +75,9 @@ Read the full documentation at
 - [Named arguments on long calls](https://hihaho.github.io/rector-rules/first-party-min-arguments): naming first-party and vendor calls past a threshold, and the magic methods it never touches
 - [One argument per line](https://hihaho.github.io/rector-rules/multiline-call-arguments): wrapping calls with many arguments, and the Pint settings it needs
 - [Facades to helper functions](https://hihaho.github.io/rector-rules/facade-to-helper-function): which facades map to which helper, and the facade-only methods it leaves alone
+- [Integer lists without bindings](https://hihaho.github.io/rector-rules/where-in-to-where-integer-in-raw): when the column and the values are known to be integers, and how phpstan-laravel helps
+- [Primary keys with modelKeys](https://hihaho.github.io/rector-rules/pluck-to-model-keys): where `pluck()` of the key gives the same result, and why a loaded collection often does not
+- [Plucking keys without models](https://hihaho.github.io/rector-rules/to-base-before-key-pluck): `toBase()` before `pluck()` of an auto-increment key, and what stops running without the models
 
 For the static-analysis counterparts, the rules that report but don't rewrite, see
 [`hihaho/phpstan-rules`](https://github.com/hihaho/phpstan-rules).
