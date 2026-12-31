@@ -26,6 +26,8 @@ return Preset::package(
         ForeachToArrayAllRector::class,
         ForeachToArrayAnyRector::class,
         ForeachToArrayFindRector::class,
+        // The calls here are the input of the PHPStan tests.
+        __DIR__ . '/tests/PHPStan/data',
     ])
     ->withEditorUrl('phpstorm://open?file=%file%&line=%line%')
     ->withPhpSets(php84: true);

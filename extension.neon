@@ -1,0 +1,5 @@
+services:
+    -
+        class: Hihaho\RectorRules\PHPStan\ToBasePluckReturnTypeExtension
+        tags:
+            - phpstan.broker.dynamicMethodReturnTypeExtension

@@ -14,12 +14,9 @@ use PHPStan\Type\Generic\GenericObjectType;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
-use Rector\Contract\Rector\RectorInterface;
 
 /**
  * Implementation detail — not part of the package's public API.
- *
- * @phpstan-require-implements RectorInterface
  */
 trait ResolvesColumnType
 {

@@ -24,15 +24,41 @@ with 20,000 rows on SQLite, that took 2 ms instead of 63 ms.
 
 - **Model events.** Each model that `pluck()` creates fires `retrieved`. After the change, a
   listener for that event no longer runs for these queries.
-- **PHPStan types.** phpstan-laravel knows that `pluck('id')` on an Eloquent query gives integers,
-  but types it as `mixed` after `toBase()`. Code that relies on the integer type, such as
-  a method that returns `list<int>`, gets new PHPStan errors. Expect many of them at level 9.
+- **PHPStan types.** Load [the PHPStan extension](#phpstan-extension) of this package. Without it,
+  PHPStan types the result as `mixed`, and code that relies on the integers gets new errors.
 - **`afterQuery()` callbacks.** `toBase()` drops the ones registered on the Eloquent builder.
   The rule skips a chain that calls `afterQuery()`, but it cannot see one added elsewhere, such
   as in a scope.
 - **Database drivers.** The rule expects integer columns to come back as integers, as Laravel's
   MySQL, MariaDB, PostgreSQL and SQLite connections return them. With `PDO::ATTR_STRINGIFY_FETCHES` or
   a driver that returns strings, the keys become `'1'` instead of `1`. Do not register it there.
+
+## PHPStan extension
+
+The extension gives `toBase()->pluck('id')` the integer type that `pluck('id')` has on the
+Eloquent query. `phpstan/extension-installer` loads it by itself. Otherwise, include it in your
+PHPStan config:
+
+```neon
+includes:
+    - vendor/hihaho/rector-rules/extension.neon
+```
+
+It applies to the keys that this rule converts, and only when `pluck()` directly follows
+`toBase()`. When the base query is first stored in a variable, the result stays `mixed`.
+
+[`WhereInToWhereIntegerInRawRector`](17-where-in-to-where-integer-in-raw.md) needs that type too, to
+convert a `whereIn()` that uses the plucked keys. Rector does not read the extension installer, so
+add the file there yourself:
+
+```php
+->withPHPStanConfigs([
+    __DIR__ . '/phpstan.neon',
+    __DIR__ . '/vendor/hihaho/rector-rules/extension.neon',
+])
+```
+
+Leave out the second line when `phpstan.neon` already includes the extension.
 
 ## Scope
 
