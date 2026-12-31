@@ -2,6 +2,22 @@
 
 All notable changes to `hihaho/rector-rules` will be documented in this file.
 
+## 1.10.0 - 2026-12-31
+
+### Added
+
+- Added a [PHPStan extension](https://hihaho.github.io/rector-rules/to-base-before-key-pluck#phpstan-extension) that types `toBase()->pluck('id')` as integers for auto-increment keys (#58).
+  `phpstan/extension-installer` loads it automatically, and the more precise types can bring up new PHPStan errors.
+- `WhereInToWhereIntegerInRawRector` now converts a `whereIn()` with those keys if Rector loads the extension (#58).
+
+### Fixed
+
+- Fixed `ToBaseBeforeKeyPluckRector`, `FirstPropertyToValueRector` and `PluckToModelKeysRector` joining the new call to the line above (#57).
+- Fixed `ToBaseBeforeKeyPluckRector` and `FirstPropertyToValueRector` deleting a comment above the rewritten call.
+- Fixed `ToBaseBeforeKeyPluckRector` putting multi-line `pluck()` arguments on one line.
+
+**Full Changelog**: https://github.com/hihaho/rector-rules/compare/1.9.0...1.10.0
+
 ## 1.9.0 - 2026-12-31
 
 ### Added
