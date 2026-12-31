@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Hihaho\RectorRules\Rector\Eloquent;
 
+use Hihaho\RectorRules\Rector\CodeQuality\Concerns\PreservesFluentNewline;
 use Hihaho\RectorRules\Rector\Eloquent\Concerns\ReadsModelDeclaration;
 use Hihaho\RectorRules\Rector\Eloquent\Concerns\ResolvesColumnType;
 use Hihaho\RectorRules\Rector\Eloquent\Concerns\ResolvesModelKey;
@@ -33,6 +34,7 @@ use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
  */
 final class ToBaseBeforeKeyPluckRector extends AbstractRector
 {
+    use PreservesFluentNewline;
     use ReadsModelDeclaration;
     use ResolvesColumnType;
     use ResolvesModelKey;
@@ -92,7 +94,14 @@ CODE_SAMPLE,
 
         $query = $receiver instanceof Name ? new StaticCall($receiver, 'query') : $receiver;
 
-        return new MethodCall(new MethodCall($query, 'toBase'), $node->name, $node->args);
+        $toBase = new MethodCall($query, 'toBase');
+        $pluck = new MethodCall($toBase, $node->name, $node->args);
+        if ($node instanceof MethodCall) {
+            $this->preserveFluentNewline($toBase, $node);
+            $this->preserveFluentNewline($pluck, $node);
+        }
+
+        return $pluck;
     }
 
     private function keepsFrameworkQuery(Expr|Name $receiver): bool

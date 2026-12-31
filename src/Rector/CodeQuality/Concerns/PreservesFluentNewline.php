@@ -20,15 +20,18 @@ trait PreservesFluentNewline
      * MethodCall->startLine tracks the receiver (var->startLine), so "was on its own
      * line" must be detected via the name token's line being past the receiver's end
      * line rather than comparing the call's own start line.
+     *
+     * A newly built call has no position, so pass the call it replaces as `$original`.
      */
-    private function preserveFluentNewline(MethodCall $call): void
+    private function preserveFluentNewline(MethodCall $call, ?MethodCall $original = null): void
     {
-        if (! $call->name instanceof Identifier) {
+        $original ??= $call;
+        if (! $original->name instanceof Identifier) {
             return;
         }
 
-        $nameStartLine = $call->name->getAttribute('startLine');
-        $varEndLine = $call->var->getAttribute('endLine');
+        $nameStartLine = $original->name->getAttribute('startLine');
+        $varEndLine = $original->var->getAttribute('endLine');
 
         if (is_int($nameStartLine) && is_int($varEndLine) && $nameStartLine > $varEndLine) {
             $call->setAttribute(AttributeKey::NEWLINE_ON_FLUENT_CALL, true);

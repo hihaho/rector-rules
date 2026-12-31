@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Hihaho\RectorRules\Rector\Eloquent;
 
+use Hihaho\RectorRules\Rector\CodeQuality\Concerns\PreservesFluentNewline;
 use Hihaho\RectorRules\Rector\Eloquent\Concerns\ReadsModelCasts;
 use Hihaho\RectorRules\Rector\Eloquent\Concerns\ReadsModelDeclaration;
 use Hihaho\RectorRules\Rector\Eloquent\Concerns\ResolvesColumnConstant;
@@ -65,6 +66,7 @@ use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
  */
 final class FirstPropertyToValueRector extends AbstractRector
 {
+    use PreservesFluentNewline;
     use ReadsModelCasts;
     use ReadsModelDeclaration;
     use ResolvesColumnConstant;
@@ -274,9 +276,14 @@ CODE_SAMPLE,
 
         $arguments = [new Arg($column)];
 
-        return $receiver instanceof Name
-            ? new StaticCall($receiver, self::VALUE_METHODS[$method], $arguments)
-            : new MethodCall($receiver, self::VALUE_METHODS[$method], $arguments);
+        if ($call instanceof StaticCall) {
+            return new StaticCall($call->class, self::VALUE_METHODS[$method], $arguments);
+        }
+
+        $value = new MethodCall($call->var, self::VALUE_METHODS[$method], $arguments);
+        $this->preserveFluentNewline($value, $call);
+
+        return $value;
     }
 
     private function resolveConstantString(Expr $expr): ?string
