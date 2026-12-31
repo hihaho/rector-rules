@@ -22,7 +22,7 @@ final class ToBasePluckReturnTypeExtensionTest extends TestCase
             PHP_BINARY,
             $root . '/vendor/phpstan/phpstan/phpstan',
             'analyse',
-            '--configuration=' . __DIR__ . '/data/phpstan.neon',
+            '--configuration=' . __DIR__ . '/data/to-base-pluck.neon',
             '--memory-limit=1G',
             '--no-progress',
         ], $root, timeout: 120);
