@@ -2,6 +2,25 @@
 
 All notable changes to `hihaho/rector-rules` will be documented in this file.
 
+## 1.9.0 - 2026-12-31
+
+### Added
+
+- `WhereInToWhereIntegerInRawRector` turns `whereIn()` into [`whereIntegerInRaw()`](https://hihaho.github.io/rector-rules/where-in-to-where-integer-in-raw) for integer columns and values (#54).
+  It trusts PHPDoc: in a `list<int>` that holds other values, `null` and `'abc'` become `0`.
+- `PluckToModelKeysRector` turns `pluck('id')` on a loaded collection into [`modelKeys()`](https://hihaho.github.io/rector-rules/pluck-to-model-keys) (#54).
+- `ToBaseBeforeKeyPluckRector` adds [`toBase()`](https://hihaho.github.io/rector-rules/to-base-before-key-pluck) before plucking an auto-increment key from a query (#54).
+  `retrieved` listeners no longer run for those queries, and PHPStan can report new errors.
+- `FirstPropertyToValueRector` turns `first()?->title` into [`value('title')`](https://hihaho.github.io/rector-rules/first-property-to-value), or `value(Article::TITLE)` if that constant exists (#55, #56).
+- All four rules are opt-in and in no set.
+
+### Internal
+
+- Moved PHPStan to `sandermuller/phpstan-preset` (#48).
+- CI checks code style without committing fixes (#53).
+
+**Full Changelog**: https://github.com/hihaho/rector-rules/compare/1.8.0...1.9.0
+
 ## 1.8.0 - 2026-12-16
 
 ### Changed
