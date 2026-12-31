@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\UseEloquentBuilder;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
@@ -83,6 +84,24 @@ trait ReadsModelDeclaration
         $className = $arguments[$argument] ?? $arguments[0] ?? $this->resolveDefault($model, $property) ?? $default;
 
         return is_string($className) ? new ObjectType($className) : null;
+    }
+
+    /** @param list<string> $methods */
+    private function keepsFrameworkMethods(ClassReflection $model, array $methods): bool
+    {
+        foreach ($methods as $method) {
+            if ($model->getNativeMethod($method)->getDeclaringClass()->getName() !== Model::class) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function hasAccessor(ClassReflection $model, string $column): bool
+    {
+        return $model->hasNativeMethod('get' . Str::studly($column) . 'Attribute')
+            || $model->hasNativeMethod(Str::camel($column));
     }
 
     private function resolveDefault(ClassReflection $model, string $property): mixed

@@ -126,6 +126,11 @@ export const sections: DocSection[] = [
                 text: 'Plucking keys without models',
                 blurb: 'Adding toBase() so a pluck of the key does not build a model for every row.',
             },
+            {
+                file: '20-first-property-to-value',
+                text: 'One value from the first row',
+                blurb: 'Reading one property of the first model through value(), which selects only that column.',
+            },
         ],
     },
 ]
