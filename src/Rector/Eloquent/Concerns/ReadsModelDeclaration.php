@@ -14,6 +14,7 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use Rector\Contract\Rector\RectorInterface;
+use Throwable;
 
 /**
  * Reads what a model declares in its properties, attributes and methods.
@@ -104,20 +105,38 @@ trait ReadsModelDeclaration
             || $model->hasNativeMethod(Str::camel($column));
     }
 
+    /**
+     * PHPStan throws on a value it cannot evaluate, such as a constant that exists only at
+     * runtime. That gives false, which no caller accepts, because null means "not declared".
+     */
     private function resolveDefault(ClassReflection $model, string $property): mixed
     {
         $reflection = $model->getNativeReflection();
 
-        return $reflection->hasProperty($property) ? $reflection->getProperty($property)->getDefaultValue() : null;
+        try {
+            return $reflection->hasProperty($property) ? $reflection->getProperty($property)->getDefaultValue() : null;
+        } catch (Throwable) {
+            return false;
+        }
     }
 
-    /** @return array<array-key, mixed>|null */
+    /**
+     * Every argument is false when PHPStan cannot evaluate one of them, see resolveDefault().
+     *
+     * @return array<array-key, mixed>|null
+     */
     private function resolveAttributeArguments(ClassReflection $model, string $attributeClass): ?array
     {
         foreach ([$model, ...$model->getParents()] as $class) {
             foreach ($class->getNativeReflection()->getAttributes() as $attribute) {
-                if ($attribute->getName() === $attributeClass) {
+                if ($attribute->getName() !== $attributeClass) {
+                    continue;
+                }
+
+                try {
                     return $attribute->getArguments();
+                } catch (Throwable) {
+                    return array_fill(0, 4, false);
                 }
             }
         }
