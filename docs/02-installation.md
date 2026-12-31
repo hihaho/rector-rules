@@ -13,7 +13,10 @@ composer require hihaho/rector-rules --dev
 | Laravel | Tested against 12 and 13. The rules match against `Illuminate\…` classes, so they need a Laravel app to act on |
 
 The package ships no service provider and nothing to publish. It is a set of Rector
-rules plus the set-list constants that group them, so nothing runs until you enable a set.
+rules plus the set-list constants that group them, so no rule runs until you enable it.
+
+It also has a small [PHPStan extension](19-to-base-before-key-pluck.md#phpstan-extension). If your
+project uses `phpstan/extension-installer`, PHPStan loads it without any setup.
 
 Install [`rector/extension-installer`](https://github.com/rectorphp/extension-installer)
 alongside it if you plan to register the naming rules directly rather than through
