@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Hihaho\RectorRules\Rector\Eloquent;
 
+use Hihaho\RectorRules\Rector\CodeQuality\Concerns\PreservesFluentNewline;
 use Hihaho\RectorRules\Rector\Eloquent\Concerns\ReadsModelDeclaration;
 use Hihaho\RectorRules\Rector\Eloquent\Concerns\ResolvesModelKey;
 use Hihaho\RectorRules\Rector\Eloquent\Concerns\ResolvesQueriedModel;
@@ -31,6 +32,7 @@ use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
  */
 final class PluckToModelKeysRector extends AbstractRector
 {
+    use PreservesFluentNewline;
     use ReadsModelDeclaration;
     use ResolvesModelKey;
     use ResolvesQueriedModel;
@@ -218,7 +220,10 @@ CODE_SAMPLE,
             return null;
         }
 
-        return new MethodCall($pluck->var, 'modelKeys');
+        $modelKeys = new MethodCall($pluck->var, 'modelKeys');
+        $this->preserveFluentNewline($modelKeys, $pluck);
+
+        return $modelKeys;
     }
 
     /**
