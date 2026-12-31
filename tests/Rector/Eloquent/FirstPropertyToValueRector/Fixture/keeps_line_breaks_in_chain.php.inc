@@ -13,6 +13,11 @@ function keeps_line_breaks_in_chain(): void
 
     $title = Article::query()
         ->where('active', true)->first()?->title;
+
+    $title = Article::query()
+        ->where('active', true)
+        // The newest one
+        ->first()?->title;
 }
 
 ?>
@@ -32,6 +37,11 @@ function keeps_line_breaks_in_chain(): void
 
     $title = Article::query()
         ->where('active', true)->value('title');
+
+    $title = Article::query()
+        ->where('active', true)
+        // The newest one
+        ->value('title');
 }
 
 ?>

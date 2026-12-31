@@ -82,15 +82,21 @@ CODE_SAMPLE,
             return null;
         }
 
-        $query = $receiver instanceof Name ? new StaticCall($receiver, 'query') : $receiver;
-
-        $toBase = new MethodCall($query, 'toBase');
-        $pluck = new MethodCall($toBase, $node->name, $node->args);
-        if ($node instanceof MethodCall) {
-            $this->preserveFluentNewline($toBase, $node);
-            $this->preserveFluentNewline($pluck, $node);
+        if ($receiver instanceof Name) {
+            return new MethodCall(new MethodCall(new StaticCall($receiver, 'query'), 'toBase'), $node->name, $node->args);
         }
 
-        return $pluck;
+        if (! $node instanceof MethodCall) {
+            return null;
+        }
+
+        $toBase = new MethodCall($node->var, 'toBase');
+        $this->preserveFluentNewline($toBase, $node);
+        $this->preserveFluentNewline($node);
+
+        // Changing the call keeps its comments and the layout of its arguments, a new one does not.
+        $node->var = $toBase;
+
+        return $node;
     }
 }

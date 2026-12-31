@@ -220,10 +220,11 @@ CODE_SAMPLE,
             return null;
         }
 
-        $modelKeys = new MethodCall($pluck->var, 'modelKeys');
-        $this->preserveFluentNewline($modelKeys, $pluck);
+        $this->preserveFluentNewline($pluck);
+        $pluck->name = new Identifier('modelKeys');
+        $pluck->args = [];
 
-        return $modelKeys;
+        return $pluck;
     }
 
     /**

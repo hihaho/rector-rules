@@ -18,6 +18,14 @@ function keeps_line_breaks_in_chain(): void
 
     $ids = Article::query()
         ->where('active', true)->pluck('id');
+
+    $ids = Article::query()
+        ->where('active', true)
+        // Only the published ones
+        ->pluck(
+            'id',
+            'slug',
+        );
 }
 
 ?>
@@ -44,6 +52,15 @@ function keeps_line_breaks_in_chain(): void
 
     $ids = Article::query()
         ->where('active', true)->toBase()->pluck('id');
+
+    $ids = Article::query()
+        ->where('active', true)
+        ->toBase()
+        // Only the published ones
+        ->pluck(
+            'id',
+            'slug',
+        );
 }
 
 ?>

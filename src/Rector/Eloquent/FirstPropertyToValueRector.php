@@ -280,10 +280,11 @@ CODE_SAMPLE,
             return new StaticCall($call->class, self::VALUE_METHODS[$method], $arguments);
         }
 
-        $value = new MethodCall($call->var, self::VALUE_METHODS[$method], $arguments);
-        $this->preserveFluentNewline($value, $call);
+        $this->preserveFluentNewline($call);
+        $call->name = new Identifier(self::VALUE_METHODS[$method]);
+        $call->args = $arguments;
 
-        return $value;
+        return $call;
     }
 
     private function resolveConstantString(Expr $expr): ?string
