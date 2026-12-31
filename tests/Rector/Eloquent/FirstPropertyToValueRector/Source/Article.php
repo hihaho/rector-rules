@@ -23,7 +23,7 @@ use Illuminate\Support\Collection;
  */
 final class Article extends Model
 {
-    public const string TITLE = 'title';
+    public const string HEADLINE = 'title';
 
     /** @return array<string, string> */
     protected function casts(): array
