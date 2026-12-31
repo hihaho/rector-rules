@@ -39,6 +39,7 @@ Key properties an agent should know before using it:
 - [Integer lists without bindings](https://hihaho.github.io/rector-rules/where-in-to-where-integer-in-raw): `whereIn()` to `whereIntegerInRaw()` when the column and the values are known to be integers; load phpstan-laravel so it can read column types from migrations
 - [Primary keys with modelKeys](https://hihaho.github.io/rector-rules/pluck-to-model-keys): `pluck()` of the primary key to `modelKeys()`, only where the result is the same
 - [Plucking keys without models](https://hihaho.github.io/rector-rules/to-base-before-key-pluck): `toBase()` before `pluck()` of an auto-increment key, and what stops running without the models
+- [One value from the first row](https://hihaho.github.io/rector-rules/first-property-to-value): `first()?->title` to `value('title')`, and when a model with one column gives another result
 
 ## Optional
 

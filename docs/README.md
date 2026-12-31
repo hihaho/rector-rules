@@ -34,6 +34,7 @@ Each sits outside every set and is a no-op until registered by FQN.
 - [Integer lists without bindings](17-where-in-to-where-integer-in-raw.md): when the column and the values are known to be integers, and how phpstan-laravel helps
 - [Primary keys with modelKeys](18-pluck-to-model-keys.md): where `pluck()` of the key gives the same result, and why a loaded collection often does not
 - [Plucking keys without models](19-to-base-before-key-pluck.md): `toBase()` before `pluck()` of an auto-increment key, and what stops running without the models
+- [One value from the first row](20-first-property-to-value.md): `first()?->title` to `value('title')`, and when a model with one column gives another result
 
 ## Working on the site
 

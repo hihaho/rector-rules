@@ -11,7 +11,6 @@ use Hihaho\RectorRules\Rector\Eloquent\Concerns\ResolvesQueriedModel;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Query\Builder as QueryBuilder;
-use Illuminate\Support\Str;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\MethodCall;
@@ -19,7 +18,6 @@ use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PHPStan\Analyser\Scope;
-use PHPStan\Reflection\ClassReflection;
 use PHPStan\Type\Type;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\Rector\AbstractRector;
@@ -162,11 +160,5 @@ CODE_SAMPLE,
         }
 
         return true;
-    }
-
-    private function hasAccessor(ClassReflection $model, string $column): bool
-    {
-        return $model->hasNativeMethod('get' . Str::studly($column) . 'Attribute')
-            || $model->hasNativeMethod(Str::camel($column));
     }
 }
