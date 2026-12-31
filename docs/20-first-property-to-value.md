@@ -27,6 +27,11 @@ The query then selects `title` instead of `*`. Casts still apply, and a missing 
 A plain `first()->title` is left alone. It fails when there is no row, while `value()` returns
 `null`.
 
+If the model has a public constant for the column, named after it, the rule uses that:
+`first()?->title` becomes `value(Article::TITLE)` when `Article::TITLE` is `'title'`. A constant
+already passed to `first()` is kept. The constant's class name is fully qualified, unless you turn
+on Rector's `withImportNames()`.
+
 ## What it skips
 
 `value()` still builds a model, but with one column. So the rule skips a property whose value can

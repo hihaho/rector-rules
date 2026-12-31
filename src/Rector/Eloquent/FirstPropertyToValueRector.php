@@ -6,6 +6,7 @@ namespace Hihaho\RectorRules\Rector\Eloquent;
 
 use Hihaho\RectorRules\Rector\Eloquent\Concerns\ReadsModelCasts;
 use Hihaho\RectorRules\Rector\Eloquent\Concerns\ReadsModelDeclaration;
+use Hihaho\RectorRules\Rector\Eloquent\Concerns\ResolvesColumnConstant;
 use Hihaho\RectorRules\Rector\Eloquent\Concerns\ResolvesQueriedModel;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -66,6 +67,7 @@ final class FirstPropertyToValueRector extends AbstractRector
 {
     use ReadsModelCasts;
     use ReadsModelDeclaration;
+    use ResolvesColumnConstant;
     use ResolvesQueriedModel;
 
     /** @var array<string, string> */
@@ -266,6 +268,10 @@ CODE_SAMPLE,
             return null;
         }
 
+        if ($column instanceof String_) {
+            $column = $this->selectedConstant($call->getArgs()) ?? $this->createColumnConstant($model, $columnName) ?? $column;
+        }
+
         $arguments = [new Arg($column)];
 
         return $receiver instanceof Name
@@ -295,12 +301,20 @@ CODE_SAMPLE,
             return true;
         }
 
-        $columns = $args[0]->value;
-        if ($columns instanceof Array_ && count($columns->items) === 1) {
-            $columns = $columns->items[0]->value;
-        }
+        return count($args) === 1 && ! $args[0]->unpack && $this->resolveConstantString($this->unwrapColumn($args[0])) === $columnName;
+    }
 
-        return count($args) === 1 && ! $args[0]->unpack && $this->resolveConstantString($columns) === $columnName;
+    /** @param array<Arg> $args */
+    private function selectedConstant(array $args): ?ClassConstFetch
+    {
+        $column = $args === [] ? null : $this->unwrapColumn($args[0]);
+
+        return $column instanceof ClassConstFetch ? $column : null;
+    }
+
+    private function unwrapColumn(Arg $arg): Expr
+    {
+        return $arg->value instanceof Array_ && count($arg->value->items) === 1 ? $arg->value->items[0]->value : $arg->value;
     }
 
     /**
