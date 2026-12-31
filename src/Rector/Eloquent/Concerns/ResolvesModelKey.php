@@ -25,6 +25,9 @@ trait ResolvesModelKey
 {
     abstract protected function getType(Node $node): Type;
 
+    /** @param list<string> $methods */
+    abstract private function keepsFrameworkMethods(ClassReflection $model, array $methods): bool;
+
     abstract private function resolveDefault(ClassReflection $model, string $property): mixed;
 
     /** @return array<array-key, mixed>|null */
@@ -98,18 +101,6 @@ trait ResolvesModelKey
         }
 
         return in_array($keyType, ['int', 'integer'], true);
-    }
-
-    /** @param list<string> $methods */
-    private function keepsFrameworkMethods(ClassReflection $model, array $methods): bool
-    {
-        foreach ($methods as $method) {
-            if ($model->getNativeMethod($method)->getDeclaringClass()->getName() !== Model::class) {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     /** Laravel 13's `#[Table(key: 'uuid')]` replaces the defaults of the key properties. */

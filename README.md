@@ -78,6 +78,7 @@ Read the full documentation at
 - [Integer lists without bindings](https://hihaho.github.io/rector-rules/where-in-to-where-integer-in-raw): when the column and the values are known to be integers, and how phpstan-laravel helps
 - [Primary keys with modelKeys](https://hihaho.github.io/rector-rules/pluck-to-model-keys): where `pluck()` of the key gives the same result, and why a loaded collection often does not
 - [Plucking keys without models](https://hihaho.github.io/rector-rules/to-base-before-key-pluck): `toBase()` before `pluck()` of an auto-increment key, and what stops running without the models
+- [One value from the first row](https://hihaho.github.io/rector-rules/first-property-to-value): `first()?->title` to `value('title')`, and when a model with one column gives another result
 
 For the static-analysis counterparts, the rules that report but don't rewrite, see
 [`hihaho/phpstan-rules`](https://github.com/hihaho/phpstan-rules).
