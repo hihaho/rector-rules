@@ -31,7 +31,7 @@ features:
   - title: Migration safety
     details: Strips column positioning that can disable MySQL's INSTANT DDL, and inlines the class constants that make a migration depend on code that will move.
     link: /migrations
-  - title: Four rules stay opt-in
+  - title: Some rules stay opt-in
     details: Where the safe answer depends on your database engine, your middleware aliases or your auth boundary, the rule is a no-op until you say so.
     link: /named-argument-manifest
   - title: Pairs with PHPStan

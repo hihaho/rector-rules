@@ -33,7 +33,7 @@ missed one. That trade-off is settled the same way throughout:
 - **Vendor signatures are off limits** where a rewrite would couple to them. Naming a
   flag argument reads the parameter name, and parameter names change under semver, so
   those rules fire only inside your own namespaces.
-- **Four rules stay opt-in** because the safe answer depends on something the parser
+- **Some rules stay opt-in**, often because the safe answer depends on something the parser
   cannot see: your database engine, whether you remapped a middleware alias, or where
   your internal auth boundary sits.
 
