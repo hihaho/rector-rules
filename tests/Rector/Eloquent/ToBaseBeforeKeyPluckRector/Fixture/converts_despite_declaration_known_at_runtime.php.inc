@@ -2,23 +2,9 @@
 
 namespace Hihaho\RectorRules\Tests\Rector\Eloquent\ToBaseBeforeKeyPluckRector\Fixture;
 
-use Illuminate\Database\Eloquent\Attributes\Table;
-use Illuminate\Database\Eloquent\Attributes\UseEloquentBuilder;
-use Illuminate\Database\Eloquent\Model;
-
-/** @property int $id */
-final class RuntimeTable extends Model
-{
-    protected $table = \PREFIX_DEFINED_AT_RUNTIME . 'articles';
-}
-
-/** @property int $id */
-#[Table(\PREFIX_DEFINED_AT_RUNTIME . 'articles')]
-final class RuntimeTableAttribute extends Model {}
-
-/** @property int $id */
-#[UseEloquentBuilder(\BUILDER_DEFINED_AT_RUNTIME)]
-final class RuntimeBuilder extends Model {}
+use Hihaho\RectorRules\Tests\Rector\Eloquent\ToBaseBeforeKeyPluckRector\Source\RuntimeBuilder;
+use Hihaho\RectorRules\Tests\Rector\Eloquent\ToBaseBeforeKeyPluckRector\Source\RuntimeTable;
+use Hihaho\RectorRules\Tests\Rector\Eloquent\ToBaseBeforeKeyPluckRector\Source\RuntimeTableAttribute;
 
 function converts_despite_declaration_known_at_runtime(): void
 {
@@ -35,23 +21,9 @@ function converts_despite_declaration_known_at_runtime(): void
 
 namespace Hihaho\RectorRules\Tests\Rector\Eloquent\ToBaseBeforeKeyPluckRector\Fixture;
 
-use Illuminate\Database\Eloquent\Attributes\Table;
-use Illuminate\Database\Eloquent\Attributes\UseEloquentBuilder;
-use Illuminate\Database\Eloquent\Model;
-
-/** @property int $id */
-final class RuntimeTable extends Model
-{
-    protected $table = \PREFIX_DEFINED_AT_RUNTIME . 'articles';
-}
-
-/** @property int $id */
-#[Table(\PREFIX_DEFINED_AT_RUNTIME . 'articles')]
-final class RuntimeTableAttribute extends Model {}
-
-/** @property int $id */
-#[UseEloquentBuilder(\BUILDER_DEFINED_AT_RUNTIME)]
-final class RuntimeBuilder extends Model {}
+use Hihaho\RectorRules\Tests\Rector\Eloquent\ToBaseBeforeKeyPluckRector\Source\RuntimeBuilder;
+use Hihaho\RectorRules\Tests\Rector\Eloquent\ToBaseBeforeKeyPluckRector\Source\RuntimeTable;
+use Hihaho\RectorRules\Tests\Rector\Eloquent\ToBaseBeforeKeyPluckRector\Source\RuntimeTableAttribute;
 
 function converts_despite_declaration_known_at_runtime(): void
 {
