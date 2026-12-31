@@ -19,15 +19,12 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
-use Rector\Contract\Rector\RectorInterface;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 
 /**
  * Resolves the model a query call runs against.
  *
  * Implementation detail — not part of the package's public API.
- *
- * @phpstan-require-implements RectorInterface
  */
 trait ResolvesQueriedModel
 {

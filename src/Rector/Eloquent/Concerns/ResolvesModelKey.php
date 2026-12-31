@@ -12,14 +12,11 @@ use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Type\Type;
-use Rector\Contract\Rector\RectorInterface;
 
 /**
  * Reads the primary key of a model from its declaration.
  *
  * Implementation detail — not part of the package's public API.
- *
- * @phpstan-require-implements RectorInterface
  */
 trait ResolvesModelKey
 {

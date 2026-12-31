@@ -102,6 +102,11 @@
         ]
     },
     "extra": {
+        "phpstan": {
+            "includes": [
+                "extension.neon"
+            ]
+        },
         "rector": {
             "includes": [
                 "config/config.php"

@@ -13,15 +13,12 @@ use Illuminate\Support\Str;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
-use Rector\Contract\Rector\RectorInterface;
 use Throwable;
 
 /**
  * Reads what a model declares in its properties, attributes and methods.
  *
  * Implementation detail — not part of the package's public API.
- *
- * @phpstan-require-implements RectorInterface
  */
 trait ReadsModelDeclaration
 {
