@@ -31,6 +31,9 @@ Each sits outside every set and is a no-op until registered by FQN.
 - [Named arguments on long calls](14-first-party-min-arguments.md): naming first-party and vendor calls past a threshold, and the magic methods it never touches
 - [One argument per line](15-multiline-call-arguments.md): wrapping calls with many arguments, and the Pint settings it needs
 - [Facades to helper functions](16-facade-to-helper-function.md): which facades map to which helper, and the facade-only methods it leaves alone
+- [Integer lists without bindings](17-where-in-to-where-integer-in-raw.md): when the column and the values are known to be integers, and how phpstan-laravel helps
+- [Primary keys with modelKeys](18-pluck-to-model-keys.md): where `pluck()` of the key gives the same result, and why a loaded collection often does not
+- [Plucking keys without models](19-to-base-before-key-pluck.md): `toBase()` before `pluck()` of an auto-increment key, and what stops running without the models
 
 ## Working on the site
 

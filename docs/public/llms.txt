@@ -36,6 +36,9 @@ Key properties an agent should know before using it:
 - [Named arguments from a manifest](https://hihaho.github.io/rector-rules/named-argument-manifest): the manifest JSON schema, when to load a PHPStan config instead, and the cache-staleness trap
 - [Middleware strings to classes](https://hihaho.github.io/rector-rules/middleware-string-to-class): the five behaviour-safe aliases, why `auth`/`guest` are excluded, and the `throttle` caveat that needs an explicit class
 - [Test payload field names](https://hihaho.github.io/rector-rules/test-field-constants): the internal/public asymmetry, the `INTERNAL_MIDDLEWARE` config contract, and the boundary cases that make a route skip
+- [Integer lists without bindings](https://hihaho.github.io/rector-rules/where-in-to-where-integer-in-raw): `whereIn()` to `whereIntegerInRaw()` when the column and the values are known to be integers; load phpstan-laravel so it can read column types from migrations
+- [Primary keys with modelKeys](https://hihaho.github.io/rector-rules/pluck-to-model-keys): `pluck()` of the primary key to `modelKeys()`, only where the result is the same
+- [Plucking keys without models](https://hihaho.github.io/rector-rules/to-base-before-key-pluck): `toBase()` before `pluck()` of an auto-increment key, and what stops running without the models
 
 ## Optional
 

@@ -111,6 +111,21 @@ export const sections: DocSection[] = [
                 text: 'Facades to helper functions',
                 blurb: 'Replacing static facade calls with the helper that returns the same service.',
             },
+            {
+                file: '17-where-in-to-where-integer-in-raw',
+                text: 'Integer lists without bindings',
+                blurb: 'Swapping whereIn for whereIntegerInRaw when the column and every value are integers.',
+            },
+            {
+                file: '18-pluck-to-model-keys',
+                text: 'Primary keys with modelKeys',
+                blurb: 'Plucking the primary key through modelKeys, where the result stays the same.',
+            },
+            {
+                file: '19-to-base-before-key-pluck',
+                text: 'Plucking keys without models',
+                blurb: 'Adding toBase() so a pluck of the key does not build a model for every row.',
+            },
         ],
     },
 ]
