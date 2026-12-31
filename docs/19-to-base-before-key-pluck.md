@@ -25,14 +25,14 @@ with 20,000 rows on SQLite, that took 2 ms instead of 63 ms.
 - **Model events.** Each model that `pluck()` creates fires `retrieved`. After the change, a
   listener for that event no longer runs for these queries.
 - **PHPStan types.** phpstan-laravel knows that `pluck('id')` on an Eloquent query gives integers,
-  but types it as `mixed` after `toBase()`. Code that relies on the integer type can get new
-  PHPStan errors.
+  but types it as `mixed` after `toBase()`. Code that relies on the integer type, such as
+  a method that returns `list<int>`, gets new PHPStan errors. Expect many of them at level 9.
 - **`afterQuery()` callbacks.** `toBase()` drops the ones registered on the Eloquent builder.
   The rule skips a chain that calls `afterQuery()`, but it cannot see one added elsewhere, such
   as in a scope.
 - **Database drivers.** The rule expects integer columns to come back as integers, as Laravel's
-  MySQL, MariaDB, PostgreSQL and SQLite connections return them. Do not register it if you turned
-  on `PDO::ATTR_STRINGIFY_FETCHES` or use a driver that returns strings.
+  MySQL, MariaDB, PostgreSQL and SQLite connections return them. With `PDO::ATTR_STRINGIFY_FETCHES` or
+  a driver that returns strings, the keys become `'1'` instead of `1`. Do not register it there.
 
 ## Scope
 
