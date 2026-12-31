@@ -33,14 +33,17 @@ function integerKeys(Builder $query, HasMany $relation): void
     assertType('array<int, int>', Article::query()->toBase()->pluck('id')->all());
     assertType('Illuminate\Support\Collection<int, int>', RuntimeTable::query()->toBase()->pluck('id'));
     assertType('Illuminate\Support\Collection<(int|string), int>', $query->toBase()->pluck('id', 'slug'));
+    assertType('Illuminate\Support\Collection<int, int>', $query->toBase()->pluck('id', null));
 }
 
 /**
  * @param Builder<Article> $query
  * @param Builder<Model> $models
+ * @param array{string} $keys
  */
-function otherValues(Builder $query, Builder $models, QueryBuilder $base): void
+function otherValues(Builder $query, Builder $models, QueryBuilder $base, array $keys): void
 {
+    assertType('Illuminate\Support\Collection<(int|string), mixed>', $query->toBase()->pluck('id', ...$keys));
     assertType('Illuminate\Support\Collection<(int|string), mixed>', $query->toBase()->pluck('title'));
     assertType('Illuminate\Support\Collection<(int|string), mixed>', $query->toBase()->pluck('authors.id'));
     assertType('Illuminate\Support\Collection<(int|string), mixed>', $models->toBase()->pluck('id'));

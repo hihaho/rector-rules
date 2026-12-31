@@ -51,6 +51,11 @@ final class ToBasePluckReturnTypeExtension implements DynamicMethodReturnTypeExt
             return null;
         }
 
+        // An unpacked argument can set the column as well as the key.
+        if (array_any($methodCall->getArgs(), static fn (Arg $arg): bool => $arg->unpack)) {
+            return null;
+        }
+
         $column = $this->findArgument($methodCall, 'column', 0);
         if (! $column instanceof Arg) {
             return null;
@@ -61,10 +66,11 @@ final class ToBasePluckReturnTypeExtension implements DynamicMethodReturnTypeExt
             return null;
         }
 
+        $key = $this->findArgument($methodCall, 'key', 1);
         $declaredType = $methodReflection->getVariants()[0]->getReturnType();
-        $keyType = $this->findArgument($methodCall, 'key', 1) instanceof Arg
-            ? $this->resolveKeyType($methodCall, $toBase, $scope) ?? $declaredType->getTemplateType(Collection::class, 'TKey')
-            : new IntegerType();
+        $keyType = ! $key instanceof Arg || $scope->getType($key->value)->isNull()->yes()
+            ? new IntegerType()
+            : $this->resolveKeyType($methodCall, $toBase, $scope) ?? $declaredType->getTemplateType(Collection::class, 'TKey');
 
         return new GenericObjectType(Collection::class, [$keyType, $valueType]);
     }
@@ -83,10 +89,6 @@ final class ToBasePluckReturnTypeExtension implements DynamicMethodReturnTypeExt
     private function findArgument(MethodCall $call, string $name, int $position): ?Arg
     {
         foreach ($call->getArgs() as $index => $arg) {
-            if ($arg->unpack) {
-                return null;
-            }
-
             if ($arg->name instanceof Identifier ? $arg->name->toString() === $name : $index === $position) {
                 return $arg;
             }

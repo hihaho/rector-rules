@@ -39,7 +39,7 @@ The extension gives `toBase()->pluck('id')` the integer type that `pluck('id')` 
 Eloquent query. `phpstan/extension-installer` loads it by itself. Otherwise, include it in your
 PHPStan config:
 
-```neon
+```yaml
 includes:
     - vendor/hihaho/rector-rules/extension.neon
 ```
