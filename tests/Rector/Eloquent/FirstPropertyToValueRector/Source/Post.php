@@ -13,15 +13,19 @@ use Illuminate\Support\Carbon;
  * @property string $slug
  * @property string $body
  * @property string $summary
+ * @property string $note
  * @property Carbon $created_at
  */
-final class Post extends Model
+class Post extends Model
 {
     public const string TITLE = 'title';
 
     public const string SLUG = 'url_slug';
 
     public const string TEXT = 'body';
+
+    /** @phpstan-ignore constant.notFound */
+    public const string NOTE = \COLUMN_DEFINED_AT_RUNTIME;
 
     private const string SUMMARY = 'summary';
 

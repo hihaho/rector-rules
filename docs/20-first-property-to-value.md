@@ -28,8 +28,9 @@ A plain `first()->title` is left alone. It fails when there is no row, while `va
 `null`.
 
 If the model has a public constant for the column, named after it, the rule uses that:
-`first()?->title` becomes `value(Article::TITLE)` when `Article::TITLE` is `'title'`. A constant
-already passed to `first()` is kept. The constant's class name is fully qualified, unless you turn
+`first()?->title` becomes `value(Article::TITLE)` when `Article::TITLE` is declared as `'title'`. A
+constant that gets its value from another constant is not used. A constant already passed to
+`first()` is kept. The constant's class name is fully qualified, unless you turn
 on Rector's `withImportNames()`.
 
 ## What it skips
