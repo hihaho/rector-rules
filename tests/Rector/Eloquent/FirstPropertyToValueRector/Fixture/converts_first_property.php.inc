@@ -12,7 +12,7 @@ function converts_first_property(Builder $query): void
 {
     $title = $query->first()?->title;
     $title = $query->where('active', true)->latest()->first()?->title;
-    $title = $query->first()?->{Article::TITLE};
+    $title = $query->first()?->{Article::HEADLINE};
     $title = $query->first('title')?->title;
     $title = $query->first(['title'])?->title;
     $title = $query->select('title')->first()?->title;
@@ -41,7 +41,7 @@ function converts_first_property(Builder $query): void
 {
     $title = $query->value('title');
     $title = $query->where('active', true)->latest()->value('title');
-    $title = $query->value(Article::TITLE);
+    $title = $query->value(Article::HEADLINE);
     $title = $query->value('title');
     $title = $query->value('title');
     $title = $query->select('title')->value('title');
