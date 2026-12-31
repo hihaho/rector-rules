@@ -10,6 +10,8 @@ on:
       - main
     paths:
       - '**.php'
+      - '**.php.inc'
+      - '**.neon'
       - '.github/workflows/run-tests.yml'
       - 'phpunit.xml'
       - 'composer.json'
@@ -17,6 +19,8 @@ on:
   pull_request:
     paths:
       - '**.php'
+      - '**.php.inc'
+      - '**.neon'
       - '.github/workflows/run-tests.yml'
       - 'phpunit.xml'
       - 'composer.json'

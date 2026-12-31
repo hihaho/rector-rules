@@ -11,6 +11,7 @@ on:
     paths:
       - '**.php'
       - 'phpstan.neon.dist'
+      - 'extension.neon'
       - 'phpstan-baseline.neon'
       - 'composer.json'
       - 'composer.lock'
@@ -19,6 +20,7 @@ on:
     paths:
       - '**.php'
       - 'phpstan.neon.dist'
+      - 'extension.neon'
       - 'phpstan-baseline.neon'
       - 'composer.json'
       - 'composer.lock'
