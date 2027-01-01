@@ -50,6 +50,18 @@ final class RelationNameToClassConstantRector extends AbstractRector
         'unsetrelation',
     ];
 
+    /**
+     * The methods that take several relation names as separate arguments, lowercased.
+     *
+     * @var list<string>
+     */
+    private const array VARIADIC_RELATION_METHODS = [
+        'with',
+        'load',
+        'loadmissing',
+        'loadcount',
+    ];
+
     public function __construct(
         private readonly ReflectionProvider $reflectionProvider,
         private readonly RelatedModelResolver $relatedModelResolver,
@@ -96,7 +108,12 @@ CODE_SAMPLE,
         // directly avoids the generic name-resolver machinery isNames() runs on
         // every visited call. Match case-insensitively (as isNames() did) since
         // PHP method names are case-insensitive.
-        if (! $node->name instanceof Identifier || ! in_array(strtolower($node->name->toString()), self::RELATION_METHODS, true)) {
+        if (! $node->name instanceof Identifier) {
+            return null;
+        }
+
+        $methodName = strtolower($node->name->toString());
+        if (! in_array($methodName, self::RELATION_METHODS, true)) {
             return null;
         }
 
@@ -112,10 +129,22 @@ CODE_SAMPLE,
 
         [$classReflection, $classNode] = $classContext;
 
-        return $this->convertFirstArg($args[0], $classReflection, $classNode) ? $node : null;
+        $hasChanged = $this->convertArg($args[0], $classReflection, $classNode);
+
+        if (in_array($methodName, self::VARIADIC_RELATION_METHODS, true)) {
+            foreach (array_slice($args, 1) as $arg) {
+                if ($arg->name instanceof Identifier || ! $arg->value instanceof String_) {
+                    continue;
+                }
+
+                $hasChanged = $this->convertArg($arg, $classReflection, $classNode) || $hasChanged;
+            }
+        }
+
+        return $hasChanged ? $node : null;
     }
 
-    private function convertFirstArg(Arg $arg, ClassReflection $classReflection, Name $classNode): bool
+    private function convertArg(Arg $arg, ClassReflection $classReflection, Name $classNode): bool
     {
         $value = $arg->value;
 
