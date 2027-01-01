@@ -53,5 +53,5 @@ as `pluck()` does. [Plucking keys without models](19-to-base-before-key-pluck.md
 phpstan-laravel can type the result of `modelKeys()` as `array<int, int|null>` where `pluck()`
 gave `array<int, int>`, so PHPStan may report new errors after the change.
 
-With `WhereInToWhereIntegerInRawRector` also registered and phpstan-laravel loaded, the
-`whereIn()` around a converted call can become `whereIntegerInRaw()` in the same run.
+With [`WhereInToWhereIntegerInRawRector`](17-where-in-to-where-integer-in-raw.md) also registered,
+the `whereIn()` around a converted call can become `whereIntegerInRaw()` in the same run.
