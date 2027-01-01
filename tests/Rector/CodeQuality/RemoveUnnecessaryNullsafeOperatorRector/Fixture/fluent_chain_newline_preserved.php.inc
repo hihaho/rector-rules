@@ -22,7 +22,8 @@ use Hihaho\RectorRules\Tests\Rector\CodeQuality\RemoveUnnecessaryNullsafeOperato
 // fluent chain must stay multi-line after the nullsafe removal
 function fluent(FluentBuilder $builder): string
 {
-    return $builder->select('id')
+    return $builder
+        ->select('id')
         ->where('status', 'active')
         ->get();
 }

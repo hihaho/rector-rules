@@ -24,6 +24,7 @@ does not fix it; this rule does.
   receiver is provably non-null. In `$resource?->maybeAuthor?->name` the load-bearing
   nullsafe survives.
 - A variable is non-null when PHPStan says so, which includes an earlier `null` check. A
+  variable that only one branch sets keeps its `?->`, because it can be unset. A
   property or a call is read from its declared type, so an `if ($a->b !== null)` around
   `$a->b?->c` does not remove the operator.
 - A receiver that is `mixed`, unknown, a union with a scalar or possibly null is always left
