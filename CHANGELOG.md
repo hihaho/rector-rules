@@ -2,6 +2,15 @@
 
 All notable changes to `hihaho/rector-rules` will be documented in this file.
 
+## 1.11.1 - 2027-01-01
+
+### Fixed
+
+- Fixed `RelationNameToClassConstantRector` converting only the first relation name in `load('author', 'comments')` and similar calls (#62).
+- Fixed `RemoveDefaultValuedArgumentRector` dropping the count from assertions such as `assertDispatchedTimes(OrderShipped::class, 1)` (#62).
+
+**Full changelog**: https://github.com/hihaho/rector-rules/compare/1.11.0...1.11.1
+
 ## 1.11.0 - 2027-01-01
 
 ### Added
