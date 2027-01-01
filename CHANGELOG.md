@@ -2,6 +2,27 @@
 
 All notable changes to `hihaho/rector-rules` will be documented in this file.
 
+## 1.11.0 - 2027-01-01
+
+### Added
+
+- `WhereInToWhereIntegerInRawRector` now converts a `whereIn()` with `modelKeys()` of an auto-increment key (#60).
+  A model without its key then counts as `0`. See [the docs](https://hihaho.github.io/rector-rules/where-in-to-where-integer-in-raw#before-you-register-it).
+- The PHPStan extension now types `pluck('id')` on an Eloquent query as integers, without `toBase()` (#59).
+  Larastan users can get new PHPStan errors, because `mixed` becomes `int`.
+
+### Changed
+
+- `RemoveUnnecessaryNullsafeOperatorRector` now keeps a redundant `?->` after a null check on a property (#61).
+- It also keeps every `?->` in a chain that starts with an array item, `??`, `match` or similar.
+
+### Fixed
+
+- Fixed `RemoveUnnecessaryNullsafeOperatorRector` removing a needed `?->` from a property that can be null (#61).
+  This happened with phpstan-laravel loaded into Rector, and causes a warning or a fatal error at runtime. Check the `?->` that earlier versions removed.
+
+**Full Changelog**: https://github.com/hihaho/rector-rules/compare/1.10.0...1.11.0
+
 ## 1.10.0 - 2026-12-31
 
 ### Added
