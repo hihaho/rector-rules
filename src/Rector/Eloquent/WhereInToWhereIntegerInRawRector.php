@@ -6,8 +6,11 @@ namespace Hihaho\RectorRules\Rector\Eloquent;
 
 use Hihaho\RectorRules\Rector\Eloquent\Concerns\ReadsModelDeclaration;
 use Hihaho\RectorRules\Rector\Eloquent\Concerns\ResolvesColumnType;
+use Hihaho\RectorRules\Rector\Eloquent\Concerns\ResolvesIntegerKey;
+use Hihaho\RectorRules\Rector\Eloquent\Concerns\ResolvesModelKey;
 use Hihaho\RectorRules\Rector\Eloquent\Concerns\ResolvesQueriedModel;
 use Illuminate\Contracts\Support\Arrayable;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
@@ -32,6 +35,8 @@ final class WhereInToWhereIntegerInRawRector extends AbstractRector
 {
     use ReadsModelDeclaration;
     use ResolvesColumnType;
+    use ResolvesIntegerKey;
+    use ResolvesModelKey;
     use ResolvesQueriedModel;
 
     /**
@@ -94,7 +99,12 @@ CODE_SAMPLE,
         }
 
         $values = $this->findArgument($node->getArgs(), 'values', 1);
-        if (! $values instanceof Arg || ! $this->holdsOnlyIntegers($this->resolveGenericType($values->value))) {
+        if (! $values instanceof Arg) {
+            return null;
+        }
+
+        if (! $this->holdsOnlyIntegers($this->resolveGenericType($values->value))
+            && ! ($this->isPlainWhereIn($node, $methodName) && $this->isIntegerModelKeys($values->value))) {
             return null;
         }
 
@@ -149,6 +159,37 @@ CODE_SAMPLE,
         }
 
         return $valueType->isInteger()->yes();
+    }
+
+    /**
+     * The key of an unsaved model is null, which the raw methods turn into 0. Few columns hold
+     * a 0, so `IN` hardly changes, but `NOT IN` goes from matching no row to matching most.
+     */
+    private function isPlainWhereIn(MethodCall|NullsafeMethodCall|StaticCall $call, string $methodName): bool
+    {
+        // whereIn() becomes a NOT IN with its fourth argument.
+        return in_array(strtolower($methodName), ['wherein', 'orwherein'], true) && count($call->getArgs()) === 2;
+    }
+
+    /** PHPStan types `modelKeys()` as `array<int, int|string>`, whatever the key of the model is. */
+    private function isIntegerModelKeys(Expr $values): bool
+    {
+        $scope = $values->getAttribute(AttributeKey::SCOPE);
+        if (! $scope instanceof Scope || ! $values instanceof MethodCall || ! $this->isCallTo($values, ['modelkeys']) || $values->isFirstClassCallable()) {
+            return false;
+        }
+
+        $collection = $this->resolveGenericType($values->var);
+        if (! new ObjectType(EloquentCollection::class)->isSuperTypeOf($collection)->yes()
+            || ! $this->isFrameworkMethod($collection, 'modelKeys', [EloquentCollection::class])) {
+            return false;
+        }
+
+        $model = $collection->getTemplateType(EloquentCollection::class, 'TModel');
+
+        return $model->getObjectClassReflections() !== []
+            && $this->isPlainIntegerKey($scope, $model)
+            && $this->buildsFrameworkCollection($model, ['modelKeys'], [EloquentCollection::class]);
     }
 
     /**

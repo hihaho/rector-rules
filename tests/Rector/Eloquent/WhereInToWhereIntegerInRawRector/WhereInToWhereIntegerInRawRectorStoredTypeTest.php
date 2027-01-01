@@ -30,6 +30,8 @@ final class WhereInToWhereIntegerInRawRectorStoredTypeTest extends TestCase
         $this->assertStringContainsString("Article::whereIn('imported_id', [1, 2]);", $processedSource);
         $this->assertStringContainsString("Article::whereIntegerInRaw('reference', [1, 2]);", $processedSource);
         $this->assertStringContainsString("Article::whereIntegerInRaw('id', [1, 2]);", $processedSource);
+        $this->assertStringContainsString("Article::whereIntegerInRaw('id', Article::query()->get()->modelKeys());", $processedSource);
+        $this->assertStringContainsString("Article::whereNotIn('id', Article::query()->get()->modelKeys());", $processedSource);
     }
 
     private function runRector(): string
@@ -51,6 +53,8 @@ final class WhereInToWhereIntegerInRawRectorStoredTypeTest extends TestCase
             Article::whereIn('reference', [1, 2]);
             Article::whereIn('imported_id', [1, 2]);
             Article::whereIn('id', [1, 2]);
+            Article::whereIn('id', Article::query()->get()->modelKeys());
+            Article::whereNotIn('id', Article::query()->get()->modelKeys());
             PHP);
 
         $process = new Process(
