@@ -7,6 +7,7 @@ namespace Hihaho\RectorRules\Rector\CodeQuality;
 use Hihaho\RectorRules\Rector\CodeQuality\Concerns\PreservesFluentNewline;
 use Hihaho\RectorRules\Rector\CodeQuality\Support\ArgumentCountSensitiveCallee;
 use Hihaho\RectorRules\Rector\CodeQuality\Support\BuiltinConstant;
+use Hihaho\RectorRules\Rector\CodeQuality\Support\CountAssertion;
 use Hihaho\RectorRules\Rector\CodeQuality\Support\DeprecatedImplicitDefault;
 use Hihaho\RectorRules\Rector\CodeQuality\Support\ExactBuiltInCallee;
 use Hihaho\RectorRules\Rector\CodeQuality\Support\ExcludedCallMatcher;
@@ -96,6 +97,7 @@ final class RemoveDefaultValuedArgumentRector extends AbstractRector implements 
         private readonly ArgumentCountSensitiveCallee $argumentCountSensitiveCallee,
         private readonly BuiltinConstant $builtinConstant,
         private readonly DeprecatedImplicitDefault $deprecatedImplicitDefault,
+        private readonly CountAssertion $countAssertion,
     ) {}
 
     public function configure(array $configuration): void
@@ -217,7 +219,7 @@ CODE_SAMPLE,
             $calleeReflection,
             $this->allowsCascade($node, $calleeReflection, $scope),
         );
-        if ($removeIndexes === [] || $this->argumentCountSensitiveCallee->isSensitive($calleeReflection)) {
+        if ($removeIndexes === [] || $this->countAssertion->matches($node) || $this->argumentCountSensitiveCallee->isSensitive($calleeReflection)) {
             return null;
         }
 

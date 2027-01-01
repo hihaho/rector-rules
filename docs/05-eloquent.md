@@ -99,8 +99,8 @@ breaks silently when the relation is renamed.
   a **public** constant whose value equals the string. It never invents a constant and
   never references a non-public one, which would be a fatal access error.
 - Inside the model it emits `self::`/`static::`; elsewhere the class name.
-- Only the relation-name argument is touched. Eager-load constraint callbacks are left
-  alone.
+- Only relation names are touched, including every name in `load('author', 'comments')`.
+  Eager-load constraint callbacks are left alone.
 - When several constants share the value, only one named like the SCREAMING_SNAKE_CASE
   form of the relation is trusted; otherwise the string stays.
 - Nested relations convert level by level, in both forms: `'comments.author'` becomes
