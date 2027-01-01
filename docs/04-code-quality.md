@@ -23,12 +23,14 @@ does not fix it; this rule does.
 - Handles `?->property` and `?->method()`, converting only the segment whose immediate
   receiver is provably non-null. In `$resource?->maybeAuthor?->name` the load-bearing
   nullsafe survives.
-- Nullability comes from the PHPStan `Scope` (`getNativeType`), which resolves a `?Foo`
-  receiver to `Foo|null` and leaves it alone. A method-call or static-call receiver is
-  read from the called method's declared return type instead.
-- A receiver that is `mixed`, unknown, a union with a scalar, possibly-null, or a
-  function call or `new` expression is always left alone. The rule only removes a `?->`
-  it can prove is redundant.
+- A variable is non-null when PHPStan says so, which includes an earlier `null` check. A
+  property or a call is read from its declared type, so an `if ($a->b !== null)` around
+  `$a->b?->c` does not remove the operator.
+- A receiver that is `mixed`, unknown, a union with a scalar or possibly null is always left
+  alone. So are a function call, `new`, `??`, a ternary, `match` and an array item. The rule
+  only removes a `?->` it can prove is redundant.
+- A chain that starts with an array item, `??`, a ternary, `match`, `clone` or an enum case
+  keeps every `?->`, as in `$articles[0]->author?->name`.
 - Phpdoc-only non-nullability (an Eloquent `@property`, say) is ignored by default, so a
   stale annotation cannot cause a wrong removal. Set `trust_phpdoc_types` to `true` to
   trust phpdoc too.

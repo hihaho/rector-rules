@@ -1,0 +1,5 @@
+services:
+    -
+        class: Hihaho\RectorRules\Tests\Rector\CodeQuality\RemoveUnnecessaryNullsafeOperatorRector\Source\ReceiverAskingExtension
+        tags:
+            - phpstan.broker.expressionTypeResolverExtension
