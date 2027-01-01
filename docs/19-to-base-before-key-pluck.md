@@ -35,8 +35,8 @@ with 20,000 rows on SQLite, that took 2 ms instead of 63 ms.
 
 ## PHPStan extension
 
-The extension gives `toBase()->pluck('id')` the integer type that `pluck('id')` has on the
-Eloquent query. `phpstan/extension-installer` loads it by itself. Otherwise, include it in your
+The extension gives `pluck('id')` the integer type of the key, on an Eloquent query and after
+`toBase()`. `phpstan/extension-installer` loads it by itself. Otherwise, include it in your
 PHPStan config:
 
 ```yaml
@@ -44,12 +44,14 @@ includes:
     - vendor/hihaho/rector-rules/extension.neon
 ```
 
-It applies to the keys that this rule converts, and only when `pluck()` directly follows
-`toBase()`. When the base query is first stored in a variable, the result stays `mixed`.
+It applies to the keys that this rule converts. When the result of `toBase()` is first stored in
+a variable, the plucked keys stay `mixed`. So do the keys of `pluck('id', 'slug')` on an Eloquent
+query, unless you use [phpstan-laravel](https://phpstan-laravel.dev).
 
 [`WhereInToWhereIntegerInRawRector`](17-where-in-to-where-integer-in-raw.md) needs that type too, to
-convert a `whereIn()` that uses the plucked keys. Rector does not read the extension installer, so
-add the file there yourself:
+convert a `whereIn()` that uses the plucked keys. With the extension loaded, one Rector run adds
+`toBase()` and converts the `whereIn()`. Rector does not read the extension installer, so add the
+file there yourself:
 
 ```php
 ->withPHPStanConfigs([
@@ -59,6 +61,8 @@ add the file there yourself:
 ```
 
 Leave out the second line when `phpstan.neon` already includes the extension.
+`withPHPStanConfigs()` replaces an earlier list, such as one that a preset sets, so list every
+file you need.
 
 ## Scope
 

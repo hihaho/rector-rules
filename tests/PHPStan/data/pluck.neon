@@ -5,3 +5,4 @@ parameters:
     level: 0
     paths:
         - to-base-pluck.php
+        - pluck.php

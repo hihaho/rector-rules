@@ -3,3 +3,21 @@ services:
         class: Hihaho\RectorRules\PHPStan\ToBasePluckReturnTypeExtension
         tags:
             - phpstan.broker.dynamicMethodReturnTypeExtension
+    -
+        class: Hihaho\RectorRules\PHPStan\PluckReturnTypeExtension
+        arguments:
+            class: Illuminate\Database\Eloquent\Builder
+        tags:
+            - phpstan.broker.dynamicMethodReturnTypeExtension
+    -
+        class: Hihaho\RectorRules\PHPStan\PluckReturnTypeExtension
+        arguments:
+            class: Illuminate\Database\Eloquent\Relations\Relation
+        tags:
+            - phpstan.broker.dynamicMethodReturnTypeExtension
+    -
+        class: Hihaho\RectorRules\PHPStan\PluckReturnTypeExtension
+        arguments:
+            class: Illuminate\Database\Eloquent\Model
+        tags:
+            - phpstan.broker.dynamicStaticMethodReturnTypeExtension

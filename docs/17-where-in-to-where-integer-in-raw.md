@@ -48,6 +48,9 @@ It finds the type in one of two places:
   ->withBootstrapFiles([__DIR__ . '/vendor/calebdw/phpstan-laravel/bootstrap.php'])
   ```
 
+  `withPHPStanConfigs()` replaces an earlier list, such as one that a preset sets, so list
+  every file you need.
+
   Rector does not load that bootstrap file by itself. Without it, the extension does not know
   your default database connection, and finds no columns in a schema dump such as
   `mysql-schema.sql`.
