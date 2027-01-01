@@ -60,6 +60,9 @@ It finds the type in one of two places:
 
 - **PHPDoc is trusted.** A `list<int>` that holds something else at runtime is cast, so
   `null` and `'abc'` both become `0`.
+- **`modelKeys()` can hold `null`**, for an unsaved model or one loaded without its key column. That
+  `null` also becomes `0`, so `whereIn()` then matches rows that have `0` in the column. Inside
+  `whereNot()`, it makes the query match rows where it matched none.
 - **The SQL text and bindings change.** Tests that assert on `toSql()` or `getBindings()`
   need an update.
 
@@ -68,6 +71,9 @@ It finds the type in one of two places:
 - The values must be an array or `Arrayable` whose value type is `int`, such as
   `list<int>`, `[1, 2, 3]` or `Collection<int, int>`. Nullable, mixed, untyped and
   string values are skipped, and so are subqueries and closures.
+- `modelKeys()` is the exception, when it is the argument itself and the models have an
+  auto-increment key: `whereIn('article_id', $articles->modelKeys())`. `whereNotIn()` is left
+  alone there, because with a `null` in the list it matches no rows, and with a `0` it does.
 - The query must belong to a known model: an Eloquent builder or a relation with its generic
   type, or a static call on the model class (`Article::whereIn(...)`). `DB::table()` queries
   are skipped, and so are calls after `toBase()` or `from()`.

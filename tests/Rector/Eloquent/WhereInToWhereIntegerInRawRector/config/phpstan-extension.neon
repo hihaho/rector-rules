@@ -7,3 +7,7 @@ services:
         class: Hihaho\RectorRules\Tests\Rector\Eloquent\WhereInToWhereIntegerInRawRector\Source\StoredMaximumExtension
         tags:
             - phpstan.broker.dynamicMethodReturnTypeExtension
+    -
+        class: Hihaho\RectorRules\Tests\Rector\Eloquent\WhereInToWhereIntegerInRawRector\Source\NullableModelKeysExtension
+        tags:
+            - phpstan.broker.dynamicMethodReturnTypeExtension
