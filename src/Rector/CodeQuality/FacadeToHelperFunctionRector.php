@@ -11,9 +11,14 @@ use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Name\FullyQualified;
+use PhpParser\Node\Stmt\GroupUse;
+use PhpParser\Node\Stmt\Namespace_;
+use PhpParser\Node\Stmt\Use_;
+use PhpParser\NodeVisitor;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ReflectionProvider;
 use Rector\NodeTypeResolver\Node\AttributeKey;
+use Rector\PhpParser\Node\FileNode;
 use Rector\Rector\AbstractRector;
 use Symplify\RuleDocGenerator\ValueObject\CodeSample\CodeSample;
 use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
@@ -116,7 +121,7 @@ CODE_SAMPLE,
         }
 
         $helper = self::FACADE_HELPERS[strtolower($facade)];
-        if ($this->isShadowedInNamespace($node, $helper)) {
+        if ($this->isShadowedInNamespace($node, $helper) || $this->isImportedForOtherFunction($helper)) {
             return null;
         }
 
@@ -133,6 +138,40 @@ CODE_SAMPLE,
         $namespace = $scope instanceof Scope ? $scope->getNamespace() : null;
 
         return $namespace !== null && $this->reflectionProvider->hasFunction(new FullyQualified($namespace . '\\' . $helper), null);
+    }
+
+    /**
+     * An unqualified `cache()` calls `App\Support\cache()` when the file imports that function,
+     * or imports another function as `cache`.
+     */
+    private function isImportedForOtherFunction(string $helper): bool
+    {
+        $isImported = false;
+
+        $this->traverseNodesWithCallable($this->getFile()->getNewStmts(), static function (Node $node) use ($helper, &$isImported): ?int {
+            if (! $node instanceof Use_ && ! $node instanceof GroupUse) {
+                // Imports sit at the top level, so no other statement has to be searched.
+                return $node instanceof Namespace_ || $node instanceof FileNode ? null : NodeVisitor::DONT_TRAVERSE_CURRENT_AND_CHILDREN;
+            }
+
+            $prefix = $node instanceof GroupUse ? $node->prefix->toString() . '\\' : '';
+
+            foreach ($node->uses as $useItem) {
+                $type = $useItem->type === Use_::TYPE_UNKNOWN ? $node->type : $useItem->type;
+
+                if ($type === Use_::TYPE_FUNCTION
+                    && strcasecmp($useItem->getAlias()->toString(), $helper) === 0
+                    && strcasecmp($prefix . $useItem->name->toString(), $helper) !== 0) {
+                    $isImported = true;
+
+                    return NodeVisitor::STOP_TRAVERSAL;
+                }
+            }
+
+            return NodeVisitor::DONT_TRAVERSE_CURRENT_AND_CHILDREN;
+        });
+
+        return $isImported;
     }
 
     /**

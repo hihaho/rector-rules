@@ -55,7 +55,8 @@ instance and `cache()->get()` reaches `$other`.
 - A first-class callable (`Log::info(...)`) is skipped: it resolves the facade on every
   call, while `logger()->info(...)` would resolve the service once.
 - A call is skipped when its namespace declares a function with the helper's name, which
-  an unqualified `cache()` there would call instead.
+  an unqualified `cache()` there would call instead. The same goes for a file that imports
+  another function under that name, such as `use function App\Support\cache;`.
 - The rule always keeps the method call: `Config::get('app.name')` becomes
   `config()->get('app.name')`, not `config('app.name')`.
 - The facade's `use` import stays behind once its last call is converted. Pint's
