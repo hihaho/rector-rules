@@ -76,6 +76,12 @@ CODE_SAMPLE,
             return null;
         }
 
+        // toBase() drops the callbacks of afterQuery(), and the chain does not show one that an
+        // earlier statement added to the query.
+        if (stripos($this->getFile()->getOriginalFileContent(), 'afterQuery') !== false) {
+            return null;
+        }
+
         $receiver = $node instanceof StaticCall ? $node->class : $node->var;
         $scope = $node->getAttribute(AttributeKey::SCOPE);
         if (! $scope instanceof Scope || ! $this->resolveModelOfPluckedKey($scope, $receiver, $column->value) instanceof Type) {

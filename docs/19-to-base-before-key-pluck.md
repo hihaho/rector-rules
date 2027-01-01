@@ -27,8 +27,8 @@ with 20,000 rows on SQLite, that took 2 ms instead of 63 ms.
 - **PHPStan types.** Load [the PHPStan extension](#phpstan-extension) of this package. Without it,
   PHPStan types the result as `mixed`, and code that relies on the integers gets new errors.
 - **`afterQuery()` callbacks.** `toBase()` drops the ones registered on the Eloquent builder.
-  The rule skips a chain that calls `afterQuery()`, but it cannot see one added elsewhere, such
-  as in a scope.
+  The rule skips every file that mentions `afterQuery`, but it cannot see a callback added in
+  another file, such as in a scope.
 - **Database drivers.** The rule expects integer columns to come back as integers, as Laravel's
   MySQL, MariaDB, PostgreSQL and SQLite connections return them. With `PDO::ATTR_STRINGIFY_FETCHES` or
   a driver that returns strings, the keys become `'1'` instead of `1`. Do not register it there.
