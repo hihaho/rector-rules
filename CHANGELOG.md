@@ -2,6 +2,15 @@
 
 All notable changes to `hihaho/rector-rules` will be documented in this file.
 
+## 1.11.3 - 2027-01-01
+
+### Fixed
+
+- Fixed `RemoveUnnecessaryNullsafeOperatorRector` removing `?->` from a variable that can be unset (#64).
+- Fixed `RemoveUnnecessaryNullsafeOperatorRector` deleting comments and joining lines in a call chain (#64).
+
+**Full changelog**: https://github.com/hihaho/rector-rules/compare/1.11.2...1.11.3
+
 ## 1.11.2 - 2027-01-01
 
 ### Fixed
