@@ -7,12 +7,15 @@ namespace Hihaho\RectorRules\Rector\CodeQuality;
 use Hihaho\RectorRules\Rector\CodeQuality\Concerns\PreservesFluentNewline;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
-use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\NullsafePropertyFetch;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\StaticPropertyFetch;
+use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PHPStan\Analyser\Scope;
@@ -125,48 +128,62 @@ CODE_SAMPLE,
      * getNativeType (default) ignores phpdoc, so a stale `@property` resolves to `mixed`
      * and is left alone; trust_phpdoc_types opts into the phpdoc-aware getType.
      *
-     * A call receiver is resolved from the called method's declared return type, not from
-     * the scope: PHPStan does not promise which callback's scope Rector stores on the
-     * nullsafe node, and on PHPStan 2.3.0 an assigned `$this->find()?->name` carries a scope
-     * that already narrows `$this->find()` to non-null.
+     * Only a variable is read from the scope. PHPStan treats the receiver of `?->` as non-null
+     * while it processes the expression, and the scope remembers that answer if an extension
+     * asks for the receiver in that window. A property or a call is resolved from its
+     * declaration, and any other receiver keeps its `?->`.
      */
     private function resolveReceiverType(Expr $receiver, Scope $scope): ?Type
     {
-        if (! $receiver instanceof CallLike) {
-            return $this->trustPhpDocTypes
-                ? $scope->getType($receiver)
-                : $scope->getNativeType($receiver);
+        if ($receiver instanceof Variable) {
+            return $this->resolveScopeType($receiver, $scope);
         }
 
-        if ($receiver instanceof MethodCall) {
-            $callerType = $this->trustPhpDocTypes
-                ? $scope->getType($receiver->var)
-                : $scope->getNativeType($receiver->var);
-        } elseif ($receiver instanceof NullsafeMethodCall) {
-            // A chain on a nullable root keeps every `?->`, so the inner receiver must resolve non-null too.
-            $callerType = $this->resolveReceiverType($receiver->var, $scope);
-            if (! $callerType instanceof Type || TypeCombinator::containsNull($callerType)) {
-                return null;
-            }
-        } elseif ($receiver instanceof StaticCall && $receiver->class instanceof Name) {
-            $callerType = $scope->resolveTypeByName($receiver->class);
-        } else {
-            return null;
+        if ($receiver instanceof PropertyFetch || $receiver instanceof NullsafePropertyFetch || $receiver instanceof StaticPropertyFetch) {
+            return $this->resolvePropertyType($receiver, $scope);
         }
 
+        if ($receiver instanceof MethodCall || $receiver instanceof NullsafeMethodCall || $receiver instanceof StaticCall) {
+            return $this->resolveReturnType($receiver, $scope);
+        }
+
+        return null;
+    }
+
+    private function resolvePropertyType(PropertyFetch|NullsafePropertyFetch|StaticPropertyFetch $receiver, Scope $scope): ?Type
+    {
         if (! $receiver->name instanceof Identifier) {
             return null;
         }
 
+        $ownerType = $this->resolveOwnerType($receiver, $scope);
+        if (! $ownerType instanceof Type) {
+            return null;
+        }
+
+        $property = $receiver instanceof StaticPropertyFetch
+            ? $scope->getStaticPropertyReflection($ownerType, $receiver->name->toString())
+            : $scope->getInstancePropertyReflection($ownerType, $receiver->name->toString());
+
+        return $this->trustPhpDocTypes ? $property?->getReadableType() : $property?->getNativeType();
+    }
+
+    private function resolveReturnType(MethodCall|NullsafeMethodCall|StaticCall $receiver, Scope $scope): ?Type
+    {
+        if (! $receiver->name instanceof Identifier) {
+            return null;
+        }
+
+        $ownerType = $this->resolveOwnerType($receiver, $scope);
         $methodName = $receiver->name->toString();
-        if (! $callerType->hasMethod($methodName)->yes()) {
+        if (! $ownerType instanceof Type || ! $ownerType->hasMethod($methodName)->yes()) {
             return null;
         }
 
         $variant = ParametersAcceptorSelector::selectFromArgs(
             $scope,
             $receiver->getArgs(),
-            $callerType->getMethod($methodName, $scope)->getVariants(),
+            $ownerType->getMethod($methodName, $scope)->getVariants(),
         );
 
         if ($this->trustPhpDocTypes) {
@@ -174,6 +191,30 @@ CODE_SAMPLE,
         }
 
         return $variant instanceof ExtendedParametersAcceptor ? $variant->getNativeReturnType() : null;
+    }
+
+    /**
+     * The type that the property or method of a receiver is read from. A nullable one makes the
+     * receiver nullable too: `$a->b->c` is null when `$a->b` is.
+     */
+    private function resolveOwnerType(
+        PropertyFetch|NullsafePropertyFetch|StaticPropertyFetch|MethodCall|NullsafeMethodCall|StaticCall $receiver,
+        Scope $scope,
+    ): ?Type {
+        if ($receiver instanceof StaticPropertyFetch || $receiver instanceof StaticCall) {
+            return $receiver->class instanceof Name ? $scope->resolveTypeByName($receiver->class) : null;
+        }
+
+        $ownerType = $receiver->var instanceof New_ || $receiver->var instanceof FuncCall
+            ? $this->resolveScopeType($receiver->var, $scope)
+            : $this->resolveReceiverType($receiver->var, $scope);
+
+        return $ownerType instanceof Type && ! TypeCombinator::containsNull($ownerType) ? $ownerType : null;
+    }
+
+    private function resolveScopeType(Expr $expr, Scope $scope): Type
+    {
+        return $this->trustPhpDocTypes ? $scope->getType($expr) : $scope->getNativeType($expr);
     }
 
     public function provideMinPhpVersion(): int
