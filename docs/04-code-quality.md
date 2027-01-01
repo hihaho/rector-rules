@@ -29,6 +29,8 @@ does not fix it; this rule does.
 - A receiver that is `mixed`, unknown, a union with a scalar or possibly null is always left
   alone. So are a function call, `new`, `??`, a ternary, `match` and an array item. The rule
   only removes a `?->` it can prove is redundant.
+- A chain that starts with an array item, `??`, a ternary, `match`, `clone` or an enum case
+  keeps every `?->`, as in `$articles[0]->author?->name`.
 - Phpdoc-only non-nullability (an Eloquent `@property`, say) is ignored by default, so a
   stale annotation cannot cause a wrong removal. Set `trust_phpdoc_types` to `true` to
   trust phpdoc too.
