@@ -136,6 +136,8 @@ into one `set()` call per pair, in source order.
   not `str()`, and `->where('a', null)` is not `->where('a')`), or a built-in with more
   than one signature. A call through an interface or a non-final parent is judged by the
   declared method, not by the override that runs.
+- An assertion named `assert…Times()` is skipped: in `Event::assertDispatchedTimes($event, 1)`
+  the count is what the test checks.
 - Unpacked arguments, variadic target parameters, first-class callables and unresolved
   callees are skipped.
 
