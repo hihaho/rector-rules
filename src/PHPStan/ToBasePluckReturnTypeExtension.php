@@ -6,7 +6,6 @@ namespace Hihaho\RectorRules\PHPStan;
 
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
-use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
@@ -18,11 +17,11 @@ use PHPStan\Type\IntegerType;
 use PHPStan\Type\Type;
 
 /**
- * Gives `$query->toBase()->pluck('id')` the integer type that `$query->pluck('id')` has.
+ * Gives `$query->toBase()->pluck('id')` the integer type that the key has on the model.
  *
  * @internal
  *
- * @see \Hihaho\RectorRules\Tests\PHPStan\ToBasePluckReturnTypeExtensionTest
+ * @see \Hihaho\RectorRules\Tests\PHPStan\PluckReturnTypeExtensionTest
  */
 final class ToBasePluckReturnTypeExtension implements DynamicMethodReturnTypeExtension
 {
@@ -51,24 +50,14 @@ final class ToBasePluckReturnTypeExtension implements DynamicMethodReturnTypeExt
             return null;
         }
 
-        // An unpacked argument can set the column as well as the key.
-        if (array_any($methodCall->getArgs(), static fn (Arg $arg): bool => $arg->unpack)) {
-            return null;
-        }
-
-        $column = $this->findArgument($methodCall, 'column', 0);
-        if (! $column instanceof Arg) {
-            return null;
-        }
-
-        $valueType = new PluckedKeyResolver($scope)->resolve($toBase, $column->value);
+        $resolver = new PluckedKeyResolver($scope);
+        $valueType = $resolver->resolve($methodCall, $toBase instanceof MethodCall ? $toBase->var : $toBase->class);
         if (! $valueType instanceof Type) {
             return null;
         }
 
-        $key = $this->findArgument($methodCall, 'key', 1);
         $declaredType = $methodReflection->getVariants()[0]->getReturnType();
-        $keyType = ! $key instanceof Arg || $scope->getType($key->value)->isNull()->yes()
+        $keyType = $resolver->numbersValues($methodCall)
             ? new IntegerType()
             : $this->resolveKeyType($methodCall, $toBase, $scope) ?? $declaredType->getTemplateType(Collection::class, 'TKey');
 
@@ -84,16 +73,5 @@ final class ToBasePluckReturnTypeExtension implements DynamicMethodReturnTypeExt
         $type = $scope->getType($query);
 
         return $type->getObjectClassNames() === [Collection::class] ? $type->getTemplateType(Collection::class, 'TKey') : null;
-    }
-
-    private function findArgument(MethodCall $call, string $name, int $position): ?Arg
-    {
-        foreach ($call->getArgs() as $index => $arg) {
-            if ($arg->name instanceof Identifier ? $arg->name->toString() === $name : $index === $position) {
-                return $arg;
-            }
-        }
-
-        return null;
     }
 }

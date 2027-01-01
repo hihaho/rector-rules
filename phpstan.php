@@ -27,4 +27,6 @@ return Preset::package()
         'tests/Rector/NamingClasses/Support/MainProcessDigestsTest.php',
         'tests/Rector/NamingClasses/Support/SuffixRenameMapTest.php',
     ])
+    // Without a Laravel extension, PHPStan sees a call that a relation forwards as static.
+    ->withIgnoredError(identifier: 'staticMethod.dynamicCall', paths: ['tests/PHPStan/data/pluck.php'])
     ->build();

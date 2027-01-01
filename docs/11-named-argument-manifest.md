@@ -22,6 +22,9 @@ resolution, so pointing it at a larastan-enabled neon resolves those receivers d
 ->withPHPStanConfigs([__DIR__ . '/phpstan.neon']) // must include larastan's extension
 ```
 
+`withPHPStanConfigs()` replaces an earlier list, such as one that a preset sets, so list every
+file you need.
+
 ## The manifest bridge
 
 For receivers only your own PHPStan run resolves, this rule applies findings that a
