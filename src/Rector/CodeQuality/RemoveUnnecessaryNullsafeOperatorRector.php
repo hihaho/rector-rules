@@ -118,8 +118,44 @@ CODE_SAMPLE,
         }
 
         $this->mirrorComments($replacement, $node);
+        $this->preserveFormatting($replacement, $node);
 
         return $replacement;
+    }
+
+    /**
+     * Rector prints a node of a new class from scratch, which drops the comments and line breaks
+     * inside the chain. With an original node of the same class it reuses the source tokens, so
+     * the `?->` token has to become `->` there.
+     */
+    private function preserveFormatting(PropertyFetch|MethodCall $replacement, NullsafePropertyFetch|NullsafeMethodCall $node): void
+    {
+        $original = $node->getAttribute(AttributeKey::ORIGINAL_NODE);
+        if (! $original instanceof NullsafePropertyFetch && ! $original instanceof NullsafeMethodCall) {
+            return;
+        }
+
+        // The printer can put a second pair of braces around a changed `{...}` name.
+        if (! $original->name instanceof Identifier) {
+            return;
+        }
+
+        $tokens = $this->getFile()->getOldTokens();
+
+        for ($position = $original->var->getEndTokenPos() + 1; $position < $original->name->getStartTokenPos(); $position++) {
+            if (! $tokens[$position]->is(T_NULLSAFE_OBJECT_OPERATOR)) {
+                continue;
+            }
+
+            $tokens[$position]->id = T_OBJECT_OPERATOR;
+            $tokens[$position]->text = '->';
+
+            $replacement->setAttribute(AttributeKey::ORIGINAL_NODE, $original instanceof NullsafePropertyFetch
+                ? new PropertyFetch($original->var, $original->name, $original->getAttributes())
+                : new MethodCall($original->var, $original->name, $original->args, $original->getAttributes()));
+
+            return;
+        }
     }
 
     /**
@@ -136,7 +172,10 @@ CODE_SAMPLE,
     private function resolveReceiverType(Expr $receiver, Scope $scope): ?Type
     {
         if ($receiver instanceof Variable) {
-            return $this->resolveScopeType($receiver, $scope);
+            // An unset variable reads as null, but its type only covers the branches that set it.
+            return is_string($receiver->name) && $scope->hasVariableType($receiver->name)->yes()
+                ? $this->resolveScopeType($receiver, $scope)
+                : null;
         }
 
         if ($receiver instanceof PropertyFetch || $receiver instanceof NullsafePropertyFetch || $receiver instanceof StaticPropertyFetch) {
