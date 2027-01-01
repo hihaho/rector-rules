@@ -2,19 +2,9 @@
 
 namespace Hihaho\RectorRules\Tests\Rector\CodeQuality\RemoveUnnecessaryNullsafeOperatorRector\Fixture;
 
-final class NullsafeFormatNode
-{
-    public NullsafeFormatNode $next;
+use Hihaho\RectorRules\Tests\Rector\CodeQuality\RemoveUnnecessaryNullsafeOperatorRector\Source\FormatNode;
 
-    public ?NullsafeFormatNode $maybe = null;
-
-    public function step(mixed ...$arguments): self
-    {
-        return $this;
-    }
-}
-
-function comments_in_chain(NullsafeFormatNode $node): NullsafeFormatNode
+function comments_in_chain(FormatNode $node): FormatNode
 {
     return $node->step()
         // why this step
@@ -23,20 +13,20 @@ function comments_in_chain(NullsafeFormatNode $node): NullsafeFormatNode
         ?->step();
 }
 
-function properties_on_own_lines(NullsafeFormatNode $node): NullsafeFormatNode
+function properties_on_own_lines(FormatNode $node): FormatNode
 {
     return $node
         ?->next
         ?->next;
 }
 
-function first_call_after_a_property(NullsafeFormatNode $node): NullsafeFormatNode
+function first_call_after_a_property(FormatNode $node): FormatNode
 {
     return $node->next
         ?->step();
 }
 
-function multi_line_arguments(NullsafeFormatNode $node): NullsafeFormatNode
+function multi_line_arguments(FormatNode $node): FormatNode
 {
     return $node?->step(
         'a', // first
@@ -44,7 +34,7 @@ function multi_line_arguments(NullsafeFormatNode $node): NullsafeFormatNode
     );
 }
 
-function only_the_first_operator_is_redundant(NullsafeFormatNode $node): ?NullsafeFormatNode
+function only_the_first_operator_is_redundant(FormatNode $node): ?FormatNode
 {
     return $node
         ?->maybe
@@ -56,19 +46,9 @@ function only_the_first_operator_is_redundant(NullsafeFormatNode $node): ?Nullsa
 
 namespace Hihaho\RectorRules\Tests\Rector\CodeQuality\RemoveUnnecessaryNullsafeOperatorRector\Fixture;
 
-final class NullsafeFormatNode
-{
-    public NullsafeFormatNode $next;
+use Hihaho\RectorRules\Tests\Rector\CodeQuality\RemoveUnnecessaryNullsafeOperatorRector\Source\FormatNode;
 
-    public ?NullsafeFormatNode $maybe = null;
-
-    public function step(mixed ...$arguments): self
-    {
-        return $this;
-    }
-}
-
-function comments_in_chain(NullsafeFormatNode $node): NullsafeFormatNode
+function comments_in_chain(FormatNode $node): FormatNode
 {
     return $node->step()
         // why this step
@@ -77,20 +57,20 @@ function comments_in_chain(NullsafeFormatNode $node): NullsafeFormatNode
         ->step();
 }
 
-function properties_on_own_lines(NullsafeFormatNode $node): NullsafeFormatNode
+function properties_on_own_lines(FormatNode $node): FormatNode
 {
     return $node
         ->next
         ->next;
 }
 
-function first_call_after_a_property(NullsafeFormatNode $node): NullsafeFormatNode
+function first_call_after_a_property(FormatNode $node): FormatNode
 {
     return $node->next
         ->step();
 }
 
-function multi_line_arguments(NullsafeFormatNode $node): NullsafeFormatNode
+function multi_line_arguments(FormatNode $node): FormatNode
 {
     return $node->step(
         'a', // first
@@ -98,7 +78,7 @@ function multi_line_arguments(NullsafeFormatNode $node): NullsafeFormatNode
     );
 }
 
-function only_the_first_operator_is_redundant(NullsafeFormatNode $node): ?NullsafeFormatNode
+function only_the_first_operator_is_redundant(FormatNode $node): ?FormatNode
 {
     return $node
         ->maybe
