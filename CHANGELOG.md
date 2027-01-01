@@ -2,6 +2,15 @@
 
 All notable changes to `hihaho/rector-rules` will be documented in this file.
 
+## 1.11.2 - 2027-01-01
+
+### Fixed
+
+- Fixed `FacadeToHelperFunctionRector` converting a facade call when the file imports another function under the helper's name (#63).
+- Fixed `ToBaseBeforeKeyPluckRector` dropping `afterQuery()` callbacks that an earlier statement in the same file added (#63).
+
+**Full changelog**: https://github.com/hihaho/rector-rules/compare/1.11.1...1.11.2
+
 ## 1.11.1 - 2027-01-01
 
 ### Fixed
